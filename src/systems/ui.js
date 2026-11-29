@@ -1,4 +1,6 @@
 // Small UI helpers shared by the menu and results screens.
+import { sfx } from './sfx.js';
+
 export const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 export const RES = () => Math.min(window.devicePixelRatio || 1, 2);
 
@@ -32,7 +34,7 @@ export function button(scene, x, y, w, text, onClick, look = 'primary') {
   c.setSize(w, h + 4).setInteractive({ useHandCursor: true });
   c.on('pointerdown', () => { if (enabled) { pressed = true; draw(); } });
   c.on('pointerout', () => { pressed = false; draw(); });
-  c.on('pointerup', () => { if (!enabled || !pressed) return; pressed = false; draw(); onClick(); });
+  c.on('pointerup', () => { if (!enabled || !pressed) return; pressed = false; draw(); sfx('ui'); onClick(); });
   c.setLabel = (s) => { t.setText(s); return c; };
   c.setEnabled = (v) => { enabled = v; draw(); return c; };
   return c;

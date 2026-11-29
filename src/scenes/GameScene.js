@@ -8,7 +8,8 @@ import { collideCircle, pointBlocksBullet, lineClear, clamp, rand, TAU } from '.
 import { input, releaseAll } from '../systems/input.js';
 import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
-import { sfx } from '../systems/sfx.js';
+import { sfx, loop, stopAllLoops } from '../systems/sfx.js';
+import { PLAYER_SPRITE, FACING_OFFSET } from '../data/assets.js';
 
 const SPEED = 265;
 const MAP_ID = 'map1';
@@ -54,7 +55,13 @@ export default class GameScene extends Phaser.Scene {
     this.priyaTag = this.add.text(PRIYA.x, PRIYA.y - 34, 'HELP!', { fontFamily: 'system-ui,sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#c9f7f0' })
       .setOrigin(0.5).setDepth(10).setResolution(2);
 
-    this.playerSpr = this.add.image(this.p.x, this.p.y, 'player').setDepth(6);
+    // Rook: your top-down render if public/assets/sprites/player.png exists, else the drawn sprite
+    this.hasRender = this.textures.exists('player_render');
+    this.playerSpr = this.add.image(this.p.x, this.p.y, this.hasRender ? 'player_render' : 'player').setDepth(6);
+    if (this.hasRender) { const f = this.playerSpr.frame; this.playerSpr.setScale(PLAYER_SPRITE.worldSize / Math.max(f.width, f.height)); }
+    this.facingOffset = this.hasRender ? (FACING_OFFSET[PLAYER_SPRITE.facing] || 0) : 0;
+    this.muzzle = this.hasRender ? PLAYER_SPRITE.muzzle : 24;
+    this.stepT = 0; this.groanT = 3;
 
     // particles
     const burst = (tint) => this.add.particles(0, 0, 'px', {
@@ -70,13 +77,14 @@ export default class GameScene extends Phaser.Scene {
     cam.startFollow(this.camTarget, false, 0.12, 0.12);
     this.applyZoom();
     this.scale.on('resize', this.applyZoom, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.applyZoom, this));
+    this.events.once('shutdown', () => { this.scale.off('resize', this.applyZoom, this); stopAllLoops(); });
 
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE');
     releaseAll();
 
     this.spawnRoom('main');
     this.scene.launch('Hud');
+    loop('music_game'); loop('ambience');
     this.time.delayedCall(250, () => {
       this.banner('CUBICLE FLOOR', 'Kill every zombie to unlock the doors');
       this.bark('start');
@@ -290,7 +298,7 @@ export default class GameScene extends Phaser.Scene {
     this.G.kills++; this.G.scrap += t.scrap;
     this.floatText(z.x, z.y - 18, `+${t.scrap} scrap`);
     this.fx.blood.explode(16, z.x, z.y); this.fx.green.explode(6, z.x, z.y);
-    this.addDecal(z.x, z.y, z.r); sfx('die');
+    this.addDecal(z.x, z.y, z.r); sfx(z.type === 'brute' ? 'brute_die' : 'die');
     if (z.type === 'brute') this.cameras.main.shake(160, 0.006);
     z.spr.destroy();
     if (!this.G.scatterDropped && this.G.kills >= SCATTER_KILLS) {
@@ -320,6 +328,7 @@ export default class GameScene extends Phaser.Scene {
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     p.x += mx * SPEED * dt; p.y += my * SPEED * dt;
     collideCircle(p, this.solids); collideCircle(p, this.solids);
+    if (ml > 0.2) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = 0.34; sfx('footstep'); } } else this.stepT = 0;
 
     // aim + fire
     let firing = false;
@@ -346,6 +355,13 @@ export default class GameScene extends Phaser.Scene {
     if (this.updateHack(dt)) return; // finished
 
     if (p.hp < 30 && p.hp > 0) this.bark('lowhp');
+    this.groanT -= dt;
+    if (this.groanT <= 0) {
+      this.groanT = rand(2.5, 5);
+      let near = 600;
+      for (const z of this.zombies) if (z.spawnT <= 0) near = Math.min(near, Math.hypot(z.x - p.x, z.y - p.y));
+      if (near < 600) sfx('groan', 1 - near / 700);
+    }
 
     // camera leads a little toward the aim
     const lead = firing ? 50 : 20;
@@ -358,7 +374,7 @@ export default class GameScene extends Phaser.Scene {
   fire() {
     const p = this.p, wp = WEAPONS[p.weapon], rapid = p.rapid > 0;
     p.fireCd = wp.cd * (rapid ? 0.4 : 1);
-    const gx = p.x + Math.cos(p.angle) * 24, gy = p.y + Math.sin(p.angle) * 24;
+    const gx = p.x + Math.cos(p.angle) * this.muzzle, gy = p.y + Math.sin(p.angle) * this.muzzle;
     for (let i = 0; i < wp.pellets; i++) {
       const a = p.angle + (wp.pellets > 1 ? -wp.spread + (2 * wp.spread * i) / (wp.pellets - 1) + rand(-0.04, 0.04) : rand(-wp.spread, wp.spread));
       const sp = wp.speed * rand(0.92, 1.05);
@@ -510,13 +526,14 @@ export default class GameScene extends Phaser.Scene {
       k.glow.setScale(0.8 + 0.12 * Math.sin(this.elapsed * 4 + k.phase));
       if (Math.hypot(k.x - p.x, k.y - p.y) >= k.r + p.r) continue;
       if (k.type === 'health' && p.hp >= p.maxHp) continue;
-      this.removePickup(k); sfx('pickup');
+      this.removePickup(k); sfx({ keycard: 'keycard', scatter: 'weapon_pickup', rapid: 'powerup', health: 'powerup' }[k.type] || 'pickup');
       const fxKey = { keycard: 'cyan', health: 'red', scatter: 'purple', file: 'spark', rapid: 'spark' }[k.type];
       this.fx[fxKey].explode(22, k.x, k.y);
       if (k.type === 'keycard') {
         this.G.keycard = true;
         this.doors.find((d) => d.id === 'W').open = true;
         this.rebuildSolids(); this.refreshDoorSigns();
+        this.time.delayedCall(300, () => sfx('door'));
         this.banner('KEYCARD ACQUIRED', 'Security Hub (West) unlocked', 3.2);
         this.bark('keycard');
       } else if (k.type === 'health') {
@@ -553,7 +570,7 @@ export default class GameScene extends Phaser.Scene {
       const inZone = Math.hypot(p.x - TERMINAL.x, p.y - TERMINAL.y) < TERMINAL.r;
       const helper = G.priya === 'following' && Math.hypot(this.priya.x - TERMINAL.x, this.priya.y - TERMINAL.y) < 240;
       if (inZone) {
-        if (!H.started) { H.started = true; this.banner('HACKING TERMINAL', 'Stay in the zone! They are coming…', 2.4); this.bark('hack'); }
+        if (!H.started) { H.started = true; loop('hack_loop'); this.banner('HACKING TERMINAL', 'Stay in the zone! They are coming…', 2.4); this.bark('hack'); }
         if (helper) this.bark('hackPriya');
         H.progress += dt * (helper ? PRIYA_HACK_BONUS : 1);
       } else H.progress = Math.max(0, H.progress - dt * 0.4);
@@ -566,7 +583,7 @@ export default class GameScene extends Phaser.Scene {
         }
       }
       if (H.progress >= TERMINAL.need) {
-        H.done = true; H.doneT = 1.6; sfx('win');
+        H.done = true; H.doneT = 1.6; sfx('win'); loop('hack_loop', false);
         this.banner('ACCESS GRANTED', 'Map 1 complete', 2);
         for (const z of this.zombies) { this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); z.spr.destroy(); }
         this.zombies = [];
@@ -580,8 +597,9 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ per-frame visuals
   render() {
     const p = this.p, G = this.G, t = this.elapsed;
-    this.playerSpr.setTexture(p.rapid > 0 ? 'player_rapid' : 'player').setPosition(p.x, p.y).setRotation(p.angle)
-      .setAlpha(p.inv > 0 && Math.floor(t * 30) % 2 ? 0.45 : 1);
+    if (this.hasRender) this.playerSpr.setTint(p.rapid > 0 ? 0xffc080 : 0xffffff).setRotation(p.angle + this.facingOffset);
+    else this.playerSpr.setTexture(p.rapid > 0 ? 'player_rapid' : 'player').setRotation(p.angle);
+    this.playerSpr.setPosition(p.x, p.y).setAlpha(p.inv > 0 && Math.floor(t * 30) % 2 ? 0.45 : 1);
     for (const z of this.zombies) {
       if (z.spawnT > 0) { z.spr.setPosition(z.x, z.y); continue; }
       z.spr.setPosition(z.x, z.y).setRotation(z.face + Math.sin(z.wob) * 0.08);
@@ -631,7 +649,7 @@ export default class GameScene extends Phaser.Scene {
       f.lineBetween(b.x, b.y, b.x - b.vx * tl, b.y - b.vy * tl);
     }
     if (p.flash > 0) {
-      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), mx = p.x + ca * 34 - sa * 5, my = p.y + sa * 34 + ca * 5;
+      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), side = this.hasRender ? 0 : 5, mx = p.x + ca * (this.muzzle + 10) - sa * side, my = p.y + sa * (this.muzzle + 10) + ca * side;
       f.fillStyle(0xfff2a8).fillCircle(mx, my, p.weapon === 'scatter' ? 9 : 6);
     }
     for (const z of this.zombies) if (z.type === 'brute' && z.hp < z.maxHp && z.spawnT <= 0) {
@@ -667,6 +685,7 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ run end
   onDeath() {
     releaseAll();
+    loop('hack_loop', false);
     this.fx.blood.explode(30, this.p.x, this.p.y);
     this.scene.pause();
     const kept = Math.floor(this.G.scrap * DEATH_KEEP);
@@ -680,6 +699,8 @@ export default class GameScene extends Phaser.Scene {
     for (const z of this.zombies) if (Math.hypot(z.x - p.x, z.y - p.y) < 170) { z.hp = 0; this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); z.spr.destroy(); }
     this.zombies = this.zombies.filter((z) => z.hp > 0);
     this.cameras.main.flash(400, 255, 255, 255);
+    sfx('revive');
+    if (this.G.hack.started && !this.G.hack.done) loop('hack_loop');
     this.scene.resume();
   }
 

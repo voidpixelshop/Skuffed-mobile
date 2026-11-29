@@ -3,6 +3,7 @@ import { CUTSCENES } from '../data/map1.js';
 import { updateSave } from '../systems/save.js';
 import { initAudio, sfx } from '../systems/sfx.js';
 import { clamp } from '../systems/physics.js';
+import { panelMedia } from '../data/assets.js';
 
 const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const SPEAKER = { MARA: '#5fd0ff', ROOK: '#9fe36b', VALE: '#ff6b6b', PRIYA: '#7fe3d6' };
@@ -45,9 +46,33 @@ export default class CutsceneScene extends Phaser.Scene {
     this.pt = 0; this.typed = 0; this.waitT = 0;
     for (const a of this.art) a.destroy();
     this.art = [];
+    this.stopMedia();
     this.panel = this.script.panels[i];
+    // Rendered media for this panel (from Blender etc.) replaces the drawn art.
+    const m = panelMedia(this.key, i + 1), key = 'cs_' + m.id;
+    this.mediaDone = true; this.voiceDur = 0;
+    if (m.video && this.cache.video.exists(key)) {
+      this.media = this.add.video(0, 0, key).setDepth(1);
+      this.media.play(false);
+      this.mediaDone = false;
+      this.media.once('complete', () => { this.mediaDone = true; });
+    } else if (this.textures.exists(key)) {
+      this.media = this.add.image(0, 0, key).setDepth(1);
+    }
+    if (this.cache.audio.exists('vo_' + m.id)) {
+      this.voice = this.sound.add('vo_' + m.id);
+      this.voice.play();
+      this.voiceDur = this.voice.duration || 0;
+      this.mediaDone = false;
+      this.voice.once('complete', () => { this.mediaDone = true; });
+    }
     this.cameras.main.fadeIn(260, 0, 0, 0);
     sfx('page');
+  }
+
+  stopMedia() {
+    if (this.media) { if (this.media.stop) this.media.stop(); this.media.destroy(); this.media = null; }
+    if (this.voice) { this.voice.stop(); this.voice.destroy(); this.voice = null; }
   }
 
   advance() {
@@ -61,6 +86,7 @@ export default class CutsceneScene extends Phaser.Scene {
   finish() {
     if (this.done) return;
     this.done = true;
+    this.stopMedia();
     if (this.key === 'intro') updateSave((s) => { s.introSeen = true; });
     this.cameras.main.fadeOut(250, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(this.next, this.nextData));
@@ -82,17 +108,22 @@ export default class CutsceneScene extends Phaser.Scene {
     const artH = H - capH;
     const g = this.g.clear();
     g.fillStyle(0x07090b).fillRect(0, 0, W, H);
-    if (this.art.length === 0) this.setupArt(W, artH);
-    this.drawArt(g, this.panel.art, W, artH, this.pt);
-
-    // panel frame (comic gutter)
-    g.lineStyle(6, 0x07090b).strokeRect(3, 3, W - 6, artH - 3);
-    g.lineStyle(2, 0xe8efe8, 0.25).strokeRect(10, 10, W - 20, artH - 14);
+    if (this.media) {
+      // cover-fit the render into the art area
+      const iw = this.media.width || 1, ih = this.media.height || 1;
+      this.media.setPosition(W / 2, artH / 2).setScale(Math.max(W / iw, artH / ih));
+    } else {
+      if (this.art.length === 0) this.setupArt(W, artH);
+      this.drawArt(g, this.panel.art, W, artH, this.pt);
+    }
 
     // caption
     const P = this.panel;
-    this.typed = Math.min(P.text.length, this.typed + CPS * dt);
+    const cps = this.voiceDur > 0 ? P.text.length / Math.max(0.5, this.voiceDur * 0.85) : CPS; // subtitles keep pace with the voice
+    this.typed = Math.min(P.text.length, this.typed + cps * dt);
     const b = this.box.clear();
+    b.fillStyle(0x07090b).fillRect(0, 0, W, 3).fillRect(0, 0, 3, artH).fillRect(W - 3, 0, 3, artH); // comic gutter
+    b.lineStyle(2, 0xe8efe8, 0.25).strokeRect(10, 10, W - 20, artH - 14);
     b.fillStyle(0x0b0e10).fillRect(0, artH, W, capH);
     b.lineStyle(2, 0x9fe36b, 0.5).lineBetween(0, artH, W, artH);
     const padX = Math.max(18, (W - 760) / 2);
@@ -103,7 +134,7 @@ export default class CutsceneScene extends Phaser.Scene {
     this.tHint.setPosition(W - padX, H - 12).setAlpha(doneTyping ? 0.5 + 0.5 * Math.sin(this.pt * 5) : 0);
     this.tCount.setPosition(padX, H - 26).setText(`${this.script.name.toUpperCase()} · ${this.idx + 1}/${this.script.panels.length}`);
     this.skip.setPosition(W - 16, 16);
-    if (doneTyping) { this.waitT += dt; if (this.waitT > 4.5) this.advance(); }
+    if (doneTyping && this.mediaDone) { this.waitT += dt; if (this.waitT > (this.voiceDur || this.media ? 1.2 : 4.5)) this.advance(); }
   }
 
   // one-time text inside a panel

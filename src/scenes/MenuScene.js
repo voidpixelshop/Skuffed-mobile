@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { loadSave } from '../systems/save.js';
-import { initAudio } from '../systems/sfx.js';
+import { initAudio, loop } from '../systems/sfx.js';
 import { label, button } from '../systems/ui.js';
 import { STORY_FILES } from '../data/map1.js';
 
@@ -12,7 +12,9 @@ export default class MenuScene extends Phaser.Scene {
     this.t = 0;
     this.build();
     this.scale.on('resize', this.build, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.build, this));
+    loop('music_menu');
+    this.input.once('pointerdown', () => { initAudio(); loop('music_menu'); });
+    this.events.once('shutdown', () => { this.scale.off('resize', this.build, this); loop('music_menu', false); });
   }
 
   build() {

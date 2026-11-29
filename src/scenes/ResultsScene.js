@@ -12,6 +12,7 @@ export default class ResultsScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.fadeIn(200);
+    if (this.d.mode !== 'dead') sfx('music_win');
     if (this.d.mode === 'dead') this.buildDead(); else this.buildWin();
   }
 
@@ -98,7 +99,7 @@ export default class ResultsScene extends Phaser.Scene {
         updateSave((s) => { s.scrap += d.earned; });
         this.tEarned.setText(String(d.earned * 2));
         ad.setLabel('✔ 2x SCRAP CLAIMED');
-        sfx('pickup');
+        sfx('reward');
       });
     }, 'ad');
     y += 66;

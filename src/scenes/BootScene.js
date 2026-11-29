@@ -1,10 +1,40 @@
 import Phaser from 'phaser';
 import { makeTextures } from '../systems/textures.js';
+import { attachSounds } from '../systems/sfx.js';
+import { SOUNDS, soundFiles, PLAYER_SPRITE, hasAsset, ASSET_BASE, panelMedia } from '../data/assets.js';
+import { CUTSCENES } from '../data/map1.js';
 
+// Loads whatever real assets exist in public/assets, then bakes the code-drawn
+// fallbacks and opens the menu.
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
+
+  preload() {
+    const W = this.scale.width, H = this.scale.height;
+    const bar = this.add.graphics();
+    const txt = this.add.text(W / 2, H / 2 - 24, 'LOADING', { fontFamily: 'system-ui,sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#9fe36b' }).setOrigin(0.5);
+    this.load.on('progress', (v) => {
+      bar.clear().fillStyle(0x1b261b).fillRect(W / 2 - 120, H / 2, 240, 8).fillStyle(0x9fe36b).fillRect(W / 2 - 120, H / 2, 240 * v, 8);
+    });
+    this.load.on('loaderror', (file) => console.warn('[assets] could not load', file.src));
+
+    for (const name of Object.keys(SOUNDS)) for (const f of soundFiles(name)) this.load.audio(f.key, f.url);
+    if (hasAsset(PLAYER_SPRITE.file)) this.load.image('player_render', ASSET_BASE + PLAYER_SPRITE.file);
+
+    for (const [script, cs] of Object.entries(CUTSCENES)) {
+      cs.panels.forEach((_, i) => {
+        const m = panelMedia(script, i + 1);
+        if (m.video) this.load.video('cs_' + m.id, m.video, false);
+        else if (m.image) this.load.image('cs_' + m.id, m.image);
+        if (m.voice) this.load.audio('vo_' + m.id, m.voice);
+      });
+    }
+    this.load.once('complete', () => { bar.destroy(); txt.destroy(); });
+  }
+
   create() {
     makeTextures(this);
+    attachSounds(this.game);
     this.scene.start('Menu');
   }
 }
