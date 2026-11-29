@@ -12,7 +12,8 @@
 | door / radio / page / hack_loop | door_open / radio_click / page_turn / tv_static_loop |
 | win / revive / ui / reward | kenney_ui_confirmation_001 / magic_heal / ui_click / buy |
 | ambience | (none - the neon hum was too much, removed 2026-11-29) |
-| music_menu / music_game / music_win | music_doom1 / music_doom2 (Skuffed originals) / arcade_win |
+| music_cutscene / music_calm / music_combat / music_boss | Jonah's tracks from Downloads: CUTSCENE MUSIC.mov / NOCOMBAT.mp4 / COMBAT.mp4 / BOSSFIGHT.mov (audio only, 128k mp3 via lamejs) |
+| music_win | arcade_win |
 
 Licences: see hybrid_engine/assets/docs/credits.txt (Kenney CC0, Pixabay Content License, Skuffed's own music).
 NOTE: credits.txt says some of the earliest zombie-mode sounds (z_*, gun_*, grunt_*) are "still being traced to their makers".

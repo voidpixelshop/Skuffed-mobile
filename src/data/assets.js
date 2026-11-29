@@ -35,8 +35,10 @@ export const SOUNDS = {
   ui:            { synth: null,      volume: 0.5,  vary: 0,   desc: 'Button press' },
   reward:        { synth: 'pickup',  volume: 0.7,  vary: 0,   desc: '2x scrap granted' },
   ambience:      { synth: null,      volume: 0.35, vary: 0,   desc: 'Office ambience bed (loops in game)', loop: true },
-  music_menu:    { synth: null,      volume: 0.45, vary: 0,   desc: 'Menu music (loops)', loop: true },
-  music_game:    { synth: null,      volume: 0.3,  vary: 0,   desc: 'In-game music (loops)', loop: true },
+  music_cutscene: { synth: null,     volume: 0.5,  vary: 0,   desc: 'Menu, intro and outro music (CUTSCENE MUSIC)', loop: true },
+  music_calm:    { synth: null,      volume: 0.4,  vary: 0,   desc: 'Exploring, no zombies close (NOCOMBAT)', loop: true },
+  music_combat:  { synth: null,      volume: 0.45, vary: 0,   desc: 'Zombies close by (COMBAT)', loop: true },
+  music_boss:    { synth: null,      volume: 0.5,  vary: 0,   desc: 'A brute nearby, or the terminal hack hold-out (BOSSFIGHT)', loop: true },
   music_win:     { synth: null,      volume: 0.5,  vary: 0,   desc: 'Map Complete sting' },
 };
 

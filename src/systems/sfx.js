@@ -80,3 +80,34 @@ export function loop(name, on = true) {
   } catch (e) { /* ignore */ }
 }
 export function stopAllLoops() { for (const n of Object.keys(loops)) loop(n, false); }
+
+// Music: one track at a time, crossfaded. A track that is faded out is paused,
+// so coming back to it (calm -> combat -> calm) carries on where it left off.
+const tracks = {};          // music name -> sound instance
+let current = null;
+function fadeTo(inst, to, secs, done) {
+  const from = inst.volume, t0 = performance.now(), id = (inst._fadeId = (inst._fadeId || 0) + 1);
+  const step = () => {
+    if (inst._fadeId !== id || !inst.manager) return;
+    const k = Math.min(1, (performance.now() - t0) / (secs * 1000));
+    inst.setVolume(from + (to - from) * k);
+    if (k < 1) requestAnimationFrame(step); else if (done) done();
+  };
+  step();
+}
+export function music(name, secs = 1.5) {
+  if (name === current) return;
+  const prev = current;
+  current = name;
+  if (prev && tracks[prev]) { const p = tracks[prev]; fadeTo(p, 0, secs, () => { if (current !== prev && p.isPlaying) p.pause(); }); }
+  if (!name || !sm || !takes[name]) return;
+  try {
+    let inst = tracks[name];
+    if (!inst) { inst = tracks[name] = sm.add(`${name}#0`, { loop: true, volume: 0 }); inst.play(); }
+    else if (inst.isPaused) inst.resume();
+    else if (!inst.isPlaying) inst.play();
+    fadeTo(inst, SOUNDS[name].volume * volume.master * volume.music, secs);
+  } catch (e) { /* ignore */ }
+}
+// Restart music after the first tap (browsers block sound until then).
+export function kickMusic() { const n = current; current = null; if (n) music(n, 0.6); }

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { label, button, showRewardedAd } from '../systems/ui.js';
 import { updateSave } from '../systems/save.js';
-import { sfx } from '../systems/sfx.js';
+import { sfx, music } from '../systems/sfx.js';
 
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -12,7 +12,7 @@ export default class ResultsScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.fadeIn(200);
-    if (this.d.mode !== 'dead') sfx('music_win');
+    if (this.d.mode !== 'dead') { music(null, 0.8); sfx('music_win'); }
     if (this.d.mode === 'dead') this.buildDead(); else this.buildWin();
   }
 

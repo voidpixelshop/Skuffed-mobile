@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CUTSCENES } from '../data/map1.js';
 import { updateSave } from '../systems/save.js';
-import { initAudio, sfx } from '../systems/sfx.js';
+import { initAudio, sfx, music } from '../systems/sfx.js';
 import { clamp } from '../systems/physics.js';
 import { panelMedia } from '../data/assets.js';
 
@@ -21,6 +21,7 @@ export default class CutsceneScene extends Phaser.Scene {
   }
 
   create() {
+    music('music_cutscene');
     this.g = this.add.graphics();
     this.art = [];
     this.box = this.add.graphics().setDepth(5);

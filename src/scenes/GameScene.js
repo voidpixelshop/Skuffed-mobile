@@ -8,7 +8,7 @@ import { collideCircle, pointBlocksBullet, lineClear, clamp, rand, TAU } from '.
 import { input, releaseAll } from '../systems/input.js';
 import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
-import { sfx, loop, stopAllLoops } from '../systems/sfx.js';
+import { sfx, loop, stopAllLoops, music } from '../systems/sfx.js';
 import { PLAYER_SPRITE, FACING_OFFSET } from '../data/assets.js';
 
 const SPEED = 265;
@@ -85,7 +85,8 @@ export default class GameScene extends Phaser.Scene {
 
     this.spawnRoom('main');
     this.scene.launch('Hud');
-    loop('music_game'); loop('ambience');
+    this.mus = { state: 'music_calm', hold: 0 };
+    music('music_calm');
     this.time.delayedCall(250, () => {
       this.banner('CUBICLE FLOOR', 'Kill every zombie to unlock the doors');
       this.bark('start');
@@ -353,6 +354,7 @@ export default class GameScene extends Phaser.Scene {
     this.updatePriya(dt);
     this.checkMainCleared();
     this.updatePickups();
+    this.updateMusic(dt);
     if (this.updateHack(dt)) return; // finished
 
     if (p.hp < 30 && p.hp > 0) this.bark('lowhp');
@@ -566,6 +568,22 @@ export default class GameScene extends Phaser.Scene {
   }
 
   // returns true when the map has finished
+  // calm (NOCOMBAT) / combat (COMBAT) / boss (BOSSFIGHT): goes up at once, back down after 5 s of quiet
+  updateMusic(dt) {
+    const p = this.p, H = this.G.hack, M = this.mus;
+    let threat = H.started && !H.done ? 2 : 0;
+    for (const z of this.zombies) {
+      if (threat === 2) break;
+      if (z.hp <= 0 || z.spawnT > 0) continue;
+      const d = Math.hypot(z.x - p.x, z.y - p.y);
+      if (z.type === 'brute' && d < 520) threat = 2; else if (d < 430) threat = 1;
+    }
+    const want = ['music_calm', 'music_combat', 'music_boss'][threat], rank = { music_calm: 0, music_combat: 1, music_boss: 2 };
+    if (rank[want] >= rank[M.state]) { M.state = want; M.hold = 5; }
+    else if ((M.hold -= dt) <= 0) { M.state = want; M.hold = 5; }
+    music(M.state);
+  }
+
   updateHack(dt) {
     const G = this.G, H = G.hack, p = this.p;
     if (G.keycard && !H.done) {
