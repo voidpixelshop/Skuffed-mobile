@@ -11,7 +11,7 @@
 | pickup / weapon_pickup / powerup / keycard | points / shotgun_pump / magic_heal / kenney_rpg_metalclick |
 | door / radio / page / hack_loop | door_open / radio_click / page_turn / tv_static_loop |
 | win / revive / ui / reward | kenney_ui_confirmation_001 / magic_heal / ui_click / buy |
-| ambience | neon_buzz_loop |
+| ambience | (none - the neon hum was too much, removed 2026-11-29) |
 | music_menu / music_game / music_win | music_doom1 / music_doom2 (Skuffed originals) / arcade_win |
 
 Licences: see hybrid_engine/assets/docs/credits.txt (Kenney CC0, Pixabay Content License, Skuffed's own music).
