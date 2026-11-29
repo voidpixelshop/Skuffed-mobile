@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { makeTextures } from '../systems/textures.js';
 import { attachSounds } from '../systems/sfx.js';
-import { SOUNDS, soundFiles, PLAYER_SPRITE, hasAsset, ASSET_BASE, panelMedia } from '../data/assets.js';
+import { SOUNDS, soundFiles, PLAYER_SPRITE, hasAsset, ASSET_BASE, panelMedia, walkFrames } from '../data/assets.js';
 import { CUTSCENES } from '../data/map1.js';
 
 // Loads whatever real assets exist in public/assets, then bakes the code-drawn
@@ -20,6 +20,7 @@ export default class BootScene extends Phaser.Scene {
 
     for (const name of Object.keys(SOUNDS)) for (const f of soundFiles(name)) this.load.audio(f.key, f.url);
     if (hasAsset(PLAYER_SPRITE.file)) this.load.image('player_render', ASSET_BASE + PLAYER_SPRITE.file);
+    walkFrames().forEach((f, i) => this.load.image(`player_walk_${i}`, ASSET_BASE + f));
 
     for (const [script, cs] of Object.entries(CUTSCENES)) {
       cs.panels.forEach((_, i) => {

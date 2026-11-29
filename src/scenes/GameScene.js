@@ -9,7 +9,7 @@ import { input, releaseAll } from '../systems/input.js';
 import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
 import { sfx, loop, stopAllLoops, music } from '../systems/sfx.js';
-import { PLAYER_SPRITE, FACING_OFFSET } from '../data/assets.js';
+import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET } from '../data/assets.js';
 
 const SPEED = 265;
 const MAP_ID = 'map1';
@@ -62,6 +62,9 @@ export default class GameScene extends Phaser.Scene {
     this.facingOffset = this.hasRender ? (FACING_OFFSET[PLAYER_SPRITE.facing] || 0) : 0;
     this.muzzle = this.hasRender ? PLAYER_SPRITE.muzzle : 24;
     this.muzzleSide = this.hasRender ? (PLAYER_SPRITE.muzzleSide || 0) : 0;   // + = to the right of the facing line (the gun hand)
+    this.walkKeys = [];
+    if (this.hasRender) for (let i = 0; this.textures.exists(`player_walk_${i}`); i++) this.walkKeys.push(`player_walk_${i}`);
+    this.walkPhase = 0; this.moving = 0;
     this.stepT = 0; this.groanT = 3;
 
     // particles
@@ -330,7 +333,13 @@ export default class GameScene extends Phaser.Scene {
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     p.x += mx * SPEED * dt; p.y += my * SPEED * dt;
     collideCircle(p, this.solids); collideCircle(p, this.solids);
-    if (ml > 0.2) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = 0.34; sfx('footstep'); } } else this.stepT = 0;
+    // walk cycle: the phase runs with how hard you push the stick; a footstep every half cycle
+    this.moving = ml > 0.2 ? Math.min(1, ml) : 0;
+    if (this.moving) {
+      const before = this.walkPhase;
+      this.walkPhase = (this.walkPhase + dt * this.moving / PLAYER_WALK.cycle) % 1;
+      if (Math.floor(before * 2) !== Math.floor(this.walkPhase * 2)) sfx('footstep');
+    } else this.walkPhase = 0;
 
     // aim + fire
     let firing = false;
@@ -374,11 +383,17 @@ export default class GameScene extends Phaser.Scene {
     this.render(dt);
   }
 
+  // where the rifle's muzzle is: [along the facing line, to its right] - lower and closer in while walking
+  gunTip() {
+    if (this.hasRender && this.moving && this.walkKeys.length) return [PLAYER_WALK.muzzle, PLAYER_WALK.muzzleSide];
+    return [this.muzzle, this.muzzleSide];
+  }
+
   fire() {
     const p = this.p, wp = WEAPONS[p.weapon], rapid = p.rapid > 0;
     p.fireCd = wp.cd * (rapid ? 0.4 : 1);
-    const ca = Math.cos(p.angle), sa = Math.sin(p.angle);
-    const gx = p.x + ca * this.muzzle - sa * this.muzzleSide, gy = p.y + sa * this.muzzle + ca * this.muzzleSide;
+    const ca = Math.cos(p.angle), sa = Math.sin(p.angle), [mu, ms] = this.gunTip();
+    const gx = p.x + ca * mu - sa * ms, gy = p.y + sa * mu + ca * ms;
     for (let i = 0; i < wp.pellets; i++) {
       const a = p.angle + (wp.pellets > 1 ? -wp.spread + (2 * wp.spread * i) / (wp.pellets - 1) + rand(-0.04, 0.04) : rand(-wp.spread, wp.spread));
       const sp = wp.speed * rand(0.92, 1.05);
@@ -617,6 +632,7 @@ export default class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------ per-frame visuals
   render() {
     const p = this.p, G = this.G, t = this.elapsed;
+    if (this.hasRender && this.walkKeys.length) this.playerSpr.setTexture(this.moving ? this.walkKeys[Math.floor(this.walkPhase * this.walkKeys.length) % this.walkKeys.length] : 'player_render');
     if (this.hasRender) this.playerSpr.setTint(p.rapid > 0 ? 0xffc080 : 0xffffff).setRotation(p.angle + this.facingOffset);
     else this.playerSpr.setTexture(p.rapid > 0 ? 'player_rapid' : 'player').setRotation(p.angle);
     this.playerSpr.setPosition(p.x, p.y).setAlpha(p.inv > 0 && Math.floor(t * 30) % 2 ? 0.45 : 1);
@@ -669,7 +685,7 @@ export default class GameScene extends Phaser.Scene {
       f.lineBetween(b.x, b.y, b.x - b.vx * tl, b.y - b.vy * tl);
     }
     if (p.flash > 0) {
-      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), side = this.hasRender ? this.muzzleSide : 5, mx = p.x + ca * (this.muzzle + 10) - sa * side, my = p.y + sa * (this.muzzle + 10) + ca * side;
+      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), [mu, ms] = this.gunTip(), side = this.hasRender ? ms : 5, mx = p.x + ca * (mu + 10) - sa * side, my = p.y + sa * (mu + 10) + ca * side;
       f.fillStyle(0xfff2a8).fillCircle(mx, my, p.weapon === 'scatter' ? 9 : 6);
     }
     for (const z of this.zombies) if (z.type === 'brute' && z.hp < z.maxHp && z.spawnT <= 0) {

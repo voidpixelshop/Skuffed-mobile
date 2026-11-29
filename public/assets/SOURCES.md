@@ -21,3 +21,10 @@ Check those before an app-store release with ads.
 
 sprites/player.png: Jonah's Avaturn avatar (characters/me.glb), Mixamo "rifle aiming idle" frame 10, tommygun model,
 rendered with tools/blender/pose_avaturn_rifle.py -> centre_on_head.py -> render_topdown.py (Blender 5.2, EEVEE, 512 px).
+
+## 2026-11-29 update: short zombie sounds + walk cycle
+The original groans (14-18 s), hit_flesh (18 s) and z_death (8 s) kept playing after a zombie died. They are now cut into short takes
+(fade in 0.02 s / out 0.25 s): groan_1-3 = z_groan 0-2.8 / 3.7-6.0 / 7.9-10.7 s, groan_4-5 = z_groan2 0-2.5 / 5-7.5 s,
+die_1-3 = z_death 1.23-2.55 / 0.34-0.96 / 5.63-7.23 s, hit_1 = hit_flesh 0-0.7 s, brute_die = z_death_slow 0-2.4 s.
+sprites/player_walk_01-08.png: shooter/walking.glb on me.glb with the tommygun, leg swing x1.9 (thighs) / x1.3 (shins) so steps
+show from above; tools/blender/render_walk_frames.py, same ortho (2.469) as player.png.

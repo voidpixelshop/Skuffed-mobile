@@ -61,6 +61,10 @@ export function soundFiles(name) {
 //   muzzle:    distance from the centre to the rifle's muzzle along the facing line, in world pixels
 //   muzzleSide: how far the muzzle sits to the right of that line (the gun is held on the right side)
 export const PLAYER_SPRITE = { file: 'sprites/player.png', worldSize: 104, facing: 'right', muzzle: 45, muzzleSide: 18 };
+// Walk cycle: sprites/player_walk_01.png, _02 ... (same size and framing as player.png), played while moving.
+//   cycle: seconds for one full cycle (two steps) at full stick; footsteps land every half cycle
+export const PLAYER_WALK = { prefix: 'sprites/player_walk_', cycle: 0.68, muzzle: 27, muzzleSide: 12 };   // the walk carries the rifle lower and closer
+export const walkFrames = () => files.filter((f) => f.startsWith(PLAYER_WALK.prefix) && /\.(png|webp)$/.test(f)).sort();
 export const FACING_OFFSET = { right: 0, down: -Math.PI / 2, up: Math.PI / 2, left: Math.PI };
 
 export function firstExisting(base, exts) {
