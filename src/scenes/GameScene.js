@@ -1,0 +1,718 @@
+import Phaser from 'phaser';
+import {
+  ROOMS, ROOM_LIST, T, buildSolids, DOORS, TERMINAL, HACK_SPAWNS, PLAYER_START, PAR_TIME,
+  SPAWN_PLAN, PICKUPS, PRIYA, STORY_FILES, BARKS,
+} from '../data/map1.js';
+import { FlowField } from '../systems/nav.js';
+import { collideCircle, pointBlocksBullet, lineClear, clamp, rand, TAU } from '../systems/physics.js';
+import { input, releaseAll } from '../systems/input.js';
+import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
+import { loadSave, updateSave } from '../systems/save.js';
+import { sfx } from '../systems/sfx.js';
+
+const SPEED = 265;
+const MAP_ID = 'map1';
+
+export default class GameScene extends Phaser.Scene {
+  constructor() { super('Game'); }
+
+  // ------------------------------------------------------------------ setup
+  create() {
+    this.saveData = loadSave();
+    this.baseSolids = buildSolids();
+    this.doors = DOORS.map((d) => ({ ...d, open: false }));
+    this.nav = new FlowField();
+    this.rebuildSolids();
+
+    this.p = { x: PLAYER_START.x, y: PLAYER_START.y, r: 16, hp: 100, maxHp: 100, angle: -Math.PI / 2,
+      weapon: 'pistol', fireCd: 0, rapid: 0, inv: 0, flash: 0, room: 'main' };
+    this.G = {
+      visited: new Set(['main']), spawned: {}, mainCleared: false, keycard: false,
+      hack: { progress: 0, started: false, done: false, spawnT: 0, doneT: 0 },
+      kills: 0, scrap: 0, time: 0, scatterDropped: false, files: [], priya: 'hiding',
+      revived: false, barked: {}, ended: false,
+    };
+    this.zombies = [];
+    this.bullets = [];
+    this.decals = [];
+    this.elapsed = 0;
+
+    this.drawStatic();
+    this.decalG = this.add.graphics().setDepth(1);
+    this.dynG = this.add.graphics().setDepth(2);
+    this.fxG = this.add.graphics().setDepth(8);
+    this.fogG = this.add.graphics().setDepth(9);
+    this.makeDoorSigns();
+    this.makeFogLabels();
+
+    // pickups, story files, Priya
+    this.pickups = [];
+    for (const p of PICKUPS) this.addPickup(p.type, p.x, p.y);
+    for (const f of STORY_FILES) this.addPickup('file', f.x, f.y, f);
+    this.priya = { x: PRIYA.x, y: PRIYA.y, r: 13, angle: Math.PI / 2, bestD: Infinity, stuckT: 0 };
+    this.priyaSpr = this.add.image(PRIYA.x, PRIYA.y, 'priya').setDepth(5).setRotation(Math.PI / 2);
+    this.priyaTag = this.add.text(PRIYA.x, PRIYA.y - 34, 'HELP!', { fontFamily: 'system-ui,sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#c9f7f0' })
+      .setOrigin(0.5).setDepth(10).setResolution(2);
+
+    this.playerSpr = this.add.image(this.p.x, this.p.y, 'player').setDepth(6);
+
+    // particles
+    const burst = (tint) => this.add.particles(0, 0, 'px', {
+      speed: { min: 40, max: 200 }, lifespan: { min: 250, max: 600 }, scale: { start: 1, end: 0.3 },
+      alpha: { start: 1, end: 0 }, tint, emitting: false,
+    }).setDepth(7);
+    this.fx = { blood: burst(0x8a1e1e), spark: burst(0xd9c98a), green: burst(0x4f7a3f), cyan: burst(0x55ffff), purple: burst(0xc99cff), red: burst(0xcc2222), white: burst(0xeeeeee) };
+
+    // camera
+    this.camTarget = { x: this.p.x, y: this.p.y };
+    const cam = this.cameras.main;
+    cam.setBackgroundColor('#07090b');
+    cam.startFollow(this.camTarget, false, 0.12, 0.12);
+    this.applyZoom();
+    this.scale.on('resize', this.applyZoom, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.applyZoom, this));
+
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE');
+    releaseAll();
+
+    this.spawnRoom('main');
+    this.scene.launch('Hud');
+    this.time.delayedCall(250, () => {
+      this.banner('CUBICLE FLOOR', 'Kill every zombie to unlock the doors');
+      this.bark('start');
+    });
+  }
+
+  applyZoom() {
+    const { width, height } = this.scale;
+    this.cameras.main.setZoom(clamp(Math.min(width, height) / 620, 0.55, 1.35));
+  }
+
+  rebuildSolids() {
+    this.solids = this.baseSolids.slice();
+    for (const d of this.doors) if (!d.open) this.solids.push({ x: d.x, y: d.y, w: d.w, h: d.h, type: 'door', bullets: true });
+    this.nav.rebuild(this.solids);
+  }
+
+  hud() { return this.scene.get('Hud'); }
+  banner(text, sub, t) { this.hud()?.banner?.(text, sub, t); }
+  bark(key, once = true) {
+    if (once && this.G.barked[key]) return;
+    this.G.barked[key] = true;
+    this.hud()?.bark?.(BARKS[key]);
+  }
+
+  // ------------------------------------------------------------------ world drawing
+  drawStatic() {
+    const g = this.add.graphics().setDepth(0);
+    for (const r of ROOM_LIST) {
+      g.fillStyle(r.floor).fillRect(r.x, r.y, r.w, r.h);
+      g.lineStyle(2, r.line);
+      const step = r.key === 'north' ? 50 : 80;
+      for (let x = r.x; x <= r.x + r.w; x += step) g.lineBetween(x, r.y, x, r.y + r.h);
+      for (let y = r.y; y <= r.y + r.h; y += step) g.lineBetween(r.x, y, r.x + r.w, y);
+    }
+    g.fillStyle(0x462828, 0.25).fillRect(760, 30, 280, 1340).fillRect(30, 640, 1740, 120);
+    const top = this.add.graphics().setDepth(4); // furniture sits above decals and pickups
+    for (const s of this.baseSolids) this.drawSolid(top, s);
+  }
+
+  drawSolid(g, s) {
+    const { x, y, w, h } = s;
+    switch (s.type) {
+      case 'wall':
+        g.fillStyle(0x50565f).fillRect(x, y, w, h);
+        g.fillStyle(0x656c77).fillRect(x, y, w, 5);
+        g.lineStyle(2, 0x2a2e34).strokeRect(x, y, w, h); break;
+      case 'cubicle':
+        g.fillStyle(0x6c7a8c).fillRect(x, y, w, h);
+        g.fillStyle(0x8894a6).fillRect(x, y, w, 3);
+        g.lineStyle(1.5, 0x3e4652).strokeRect(x, y, w, h); break;
+      case 'desk': {
+        g.fillStyle(0x7a5b3a).fillRect(x, y, w, h);
+        g.lineStyle(2, 0x4e3a24).strokeRect(x, y, w, h);
+        const mx = x + w / 2 - 14, my = y + 4;
+        g.fillStyle(0x1a1d22).fillRect(mx, my, 28, 8);
+        g.fillStyle(0x2b4c66).fillRect(mx + 2, my + 1, 24, 5);
+        g.fillStyle(0xc9c9c0).fillRect(mx + 4, my + 16, 20, 6);
+        g.fillStyle(0xe8e2d0).fillRect(x + 6, y + 10, 10, 13);
+        break; }
+      case 'printer':
+        g.fillStyle(0xc7c9cc).fillRect(x, y, w, h);
+        g.fillStyle(0x8b8f96).fillRect(x + 8, y + 8, w - 16, 10);
+        g.fillStyle(0x4caf50).fillRect(x + w - 12, y + h - 10, 5, 5); break;
+      case 'plant':
+        g.fillStyle(0x6b4a2e).fillCircle(x + w / 2, y + h / 2, w * 0.32);
+        g.fillStyle(0x2f6b33);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; g.fillCircle(x + w / 2 + Math.cos(a) * w * 0.22, y + h / 2 + Math.sin(a) * h * 0.22, w * 0.13); }
+        break;
+      case 'rack':
+        g.fillStyle(0x0d1118).fillRect(x, y, w, h);
+        g.lineStyle(2, 0x2f3a4c).strokeRect(x, y, w, h);
+        for (let yy = y + 10; yy < y + h - 6; yy += 14) g.fillStyle(0x1b2230).fillRect(x + 4, yy, w - 8, 10);
+        break;
+      case 'table':
+        g.fillStyle(0xb8b2a6).fillRect(x, y, w, h);
+        g.lineStyle(2, 0x7b766d).strokeRect(x, y, w, h);
+        g.fillStyle(0xe9e4d8).fillCircle(x + 30, y + 30, 9);
+        g.fillStyle(0x8b3d2f).fillCircle(x + w - 35, y + h - 28, 7);
+        g.fillStyle(0x3c4048);
+        for (const cx of [x + 30, x + w - 30]) { g.fillRect(cx - 12, y - 20, 24, 14); g.fillRect(cx - 12, y + h + 6, 24, 14); }
+        break;
+      case 'counter':
+        g.fillStyle(0x5c646e).fillRect(x, y, w, h);
+        g.fillStyle(0x8f99a3).fillRect(x, y + h - 10, w, 10);
+        g.fillStyle(0xd8d8d8).fillRect(x + 40, y + 10, 50, 26);
+        g.fillStyle(0x222222).fillRect(x + 46, y + 14, 30, 18);
+        g.fillStyle(0xdddddd).fillRect(x + 160, y + 12, 26, 26);
+        g.fillStyle(0x3a2416).fillCircle(x + 173, y + 25, 8); break;
+      case 'vending':
+        g.fillStyle(0x9a2230).fillRect(x, y, w, h);
+        g.fillStyle(0x20262e).fillRect(x + 6, y + 8, w - 14, h - 16);
+        [0xf5c542, 0x4fc3f7, 0x81c784, 0xff8a65, 0xce93d8].forEach((c, i) => g.fillStyle(c).fillRect(x + 10, y + 12 + i * 14, w - 22, 8));
+        break;
+      case 'couch':
+        g.fillStyle(0x3b4f6b).fillRect(x, y, w, h);
+        g.fillStyle(0x4b6488).fillRect(x + 10, y + 8, w / 2 - 14, h - 22).fillRect(x + w / 2 + 4, y + 8, w / 2 - 14, h - 22); break;
+      case 'terminal':
+        g.fillStyle(0x262c34).fillRect(x, y, w, h);
+        g.lineStyle(3, 0x5a6270).strokeRect(x, y, w, h);
+        g.fillStyle(0x99aaaa); for (let i = 0; i < 6; i++) g.fillRect(x + 10 + i * 10, y + 44, 7, 6);
+        break;
+      case 'console':
+        g.fillStyle(0x2a3038).fillRect(x, y, w, h);
+        for (let i = 0; i < 3; i++) g.fillStyle(0x1e4f3a).fillRect(x + 10 + i * 46, y + 8, 36, 22); break;
+      case 'pillar':
+        g.fillStyle(0x4a4f57).fillRect(x, y, w, h);
+        g.fillStyle(0x5c626b).fillRect(x + 4, y + 4, w - 8, h - 8); break;
+    }
+  }
+
+  makeDoorSigns() {
+    for (const d of this.doors) {
+      d.signBg = this.add.graphics().setDepth(10);
+      d.signName = this.add.text(d.sx, d.sy - 8, d.label, { fontFamily: 'system-ui,sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#e8efe8' }).setOrigin(0.5).setDepth(11).setResolution(2);
+      d.signState = this.add.text(d.sx, d.sy + 10, '', { fontFamily: 'system-ui,sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#ff5a5a' }).setOrigin(0.5).setDepth(11).setResolution(2);
+    }
+    this.refreshDoorSigns();
+  }
+  doorState(d) {
+    if (d.open) return 'open';
+    return d.need === 'key' && this.G.mainCleared && !this.G.keycard ? 'key' : 'locked';
+  }
+  refreshDoorSigns() {
+    for (const d of this.doors) {
+      const st = this.doorState(d);
+      const col = st === 'open' ? 0x5fff9a : st === 'key' ? 0xf2c94c : 0xff5a5a;
+      d.signState.setText(st === 'open' ? 'OPEN' : st === 'key' ? 'KEYCARD REQ.' : 'LOCKED').setColor('#' + col.toString(16).padStart(6, '0'));
+      const tw = Math.max(d.signName.width, 90) + 30;
+      d.signBg.clear().fillStyle(0x000000, 0.6).fillRoundedRect(d.sx - tw / 2, d.sy - 24, tw, 48, 8)
+        .lineStyle(2, col).strokeRoundedRect(d.sx - tw / 2, d.sy - 24, tw, 48, 8);
+    }
+  }
+  makeFogLabels() {
+    this.fogLabels = {};
+    for (const r of ROOM_LIST) {
+      this.fogLabels[r.key] = this.add.text(r.x + r.w / 2, r.y + r.h / 2, r.name.toUpperCase(), { fontFamily: 'system-ui,sans-serif', fontSize: '40px', fontStyle: 'bold', color: '#c8d2c8' })
+        .setOrigin(0.5).setAlpha(0.18).setDepth(10).setVisible(!this.G.visited.has(r.key));
+    }
+    this.drawFog();
+  }
+  drawFog() {
+    this.fogG.clear();
+    for (const r of ROOM_LIST) {
+      const hidden = !this.G.visited.has(r.key);
+      this.fogLabels[r.key].setVisible(hidden);
+      if (hidden) this.fogG.fillStyle(0x040608, 0.8).fillRect(r.x + T / 2, r.y + T / 2, r.w - T, r.h - T);
+    }
+  }
+
+  // ------------------------------------------------------------------ entities
+  addPickup(type, x, y, file = null) {
+    const tints = { keycard: 0x50ffff, health: 0xff5a5a, rapid: 0xffaa28, scatter: 0xc88cff, file: 0xffe08a };
+    const labels = { keycard: 'SECURITY KEYCARD', health: 'HEALTH PACK', rapid: 'RAPID FIRE', scatter: 'SCATTER SHOT', file: file ? file.kind : '' };
+    const p = { type, x, y, r: 22, taken: false, file };
+    p.glow = this.add.image(x, y, 'glow').setTint(tints[type]).setBlendMode(Phaser.BlendModes.ADD).setDepth(3).setAlpha(0.8);
+    p.spr = this.add.image(x, y, 'pk_' + type).setDepth(3);
+    p.label = this.add.text(x, y + 34, labels[type], { fontFamily: 'system-ui,sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#' + tints[type].toString(16).padStart(6, '0') })
+      .setOrigin(0.5).setDepth(3).setResolution(2);
+    p.phase = Math.random() * TAU;
+    this.pickups.push(p);
+    return p;
+  }
+  removePickup(p) { p.taken = true; p.glow.destroy(); p.spr.destroy(); p.label.destroy(); }
+
+  freeCellsIn(key, minDist) {
+    const r = ROOMS[key], out = [], nav = this.nav;
+    for (let c = 0; c < nav.blocked.length; c++) {
+      if (nav.blocked[c]) continue;
+      const { x, y } = nav.cellCenter(c);
+      if (x < r.x + 50 || x > r.x + r.w - 50 || y < r.y + 50 || y > r.y + r.h - 50) continue;
+      if (Math.hypot(x - this.p.x, y - this.p.y) < minDist) continue;
+      out.push([x, y]);
+    }
+    return Phaser.Utils.Array.Shuffle(out);
+  }
+  addZombie(type, x, y, room, delay = 0) {
+    const t = ZTYPES[type];
+    const z = { type, x, y, r: t.r, hp: t.hp, maxHp: t.hp, speed: rand(t.speed[0], t.speed[1]), dmg: t.dmg, room,
+      spawnT: 0.7 + delay, hitCd: 0, flash: 0, face: rand(0, TAU), wob: rand(0, TAU), los: false, losT: 0, dusted: false };
+    z.spr = this.add.image(x, y, 'z_' + type).setDepth(5).setVisible(false);
+    this.zombies.push(z);
+  }
+  spawnRoom(key) {
+    if (this.G.spawned[key]) return;
+    this.G.spawned[key] = true;
+    const plan = SPAWN_PLAN[key], cells = this.freeCellsIn(key, plan.minD);
+    let n = 0;
+    for (const type of ['walker', 'runner', 'brute']) for (let i = 0; i < plan[type]; i++) {
+      const c = cells[n++ % cells.length];
+      this.addZombie(type, c[0] + rand(-8, 8), c[1] + rand(-8, 8), key, key === 'main' ? rand(0, 2.2) : rand(0, 0.8));
+    }
+  }
+
+  floatText(x, y, text, color = '#ffd65a') {
+    const t = this.add.text(x, y, text, { fontFamily: 'system-ui,sans-serif', fontSize: '14px', fontStyle: 'bold', color, stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5).setDepth(12).setResolution(2);
+    this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 1000, onComplete: () => t.destroy() });
+  }
+  addDecal(x, y, r) {
+    this.decals.push({ x, y, r: r * rand(1.1, 1.8), a: rand(0.3, 0.55) });
+    if (this.decals.length > 160) { this.decals.shift(); this.decalG.clear(); for (const d of this.decals) this.paintDecal(d); }
+    else this.paintDecal(this.decals[this.decals.length - 1]);
+  }
+  paintDecal(d) {
+    this.decalG.fillStyle(0x5a0c0c, d.a).fillEllipse(d.x, d.y, d.r * 2, d.r * 1.4).fillCircle(d.x + d.r * 0.9, d.y + d.r * 0.3, d.r * 0.3);
+  }
+
+  killZombie(z) {
+    const t = ZTYPES[z.type];
+    this.G.kills++; this.G.scrap += t.scrap;
+    this.floatText(z.x, z.y - 18, `+${t.scrap} scrap`);
+    this.fx.blood.explode(16, z.x, z.y); this.fx.green.explode(6, z.x, z.y);
+    this.addDecal(z.x, z.y, z.r); sfx('die');
+    if (z.type === 'brute') this.cameras.main.shake(160, 0.006);
+    z.spr.destroy();
+    if (!this.G.scatterDropped && this.G.kills >= SCATTER_KILLS) {
+      this.G.scatterDropped = true;
+      this.addPickup('scatter', z.x, z.y);
+      this.banner('WEAPON DROP!', 'A zombie dropped a Scatter Shot. Grab it', 2.6);
+    }
+  }
+
+  // ------------------------------------------------------------------ loop
+  update(_, deltaMs) {
+    if (this.G.ended) return;
+    const dt = Math.min(0.033, deltaMs / 1000);
+    this.elapsed += dt; this.G.time += dt;
+    const p = this.p, G = this.G, K = this.keys;
+
+    // movement
+    let mx = 0, my = 0;
+    if (!input.locked) {
+      if (K.W.isDown || K.UP.isDown) my -= 1;
+      if (K.S.isDown || K.DOWN.isDown) my += 1;
+      if (K.A.isDown || K.LEFT.isDown) mx -= 1;
+      if (K.D.isDown || K.RIGHT.isDown) mx += 1;
+      const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+      if (input.left.id !== null) { mx += input.left.dx; my += input.left.dy; }
+    }
+    const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    p.x += mx * SPEED * dt; p.y += my * SPEED * dt;
+    collideCircle(p, this.solids); collideCircle(p, this.solids);
+
+    // aim + fire
+    let firing = false;
+    if (input.right.id !== null && input.right.mag > 0.22) {
+      p.angle = Math.atan2(input.right.dy, input.right.dx); firing = true;
+    } else if (input.mouse.active && !input.isTouch) {
+      const w = this.cameras.main.getWorldPoint(input.mouse.x, input.mouse.y);
+      p.angle = Math.atan2(w.y - p.y, w.x - p.x); firing = input.mouse.down;
+    } else if (ml > 0.1) p.angle = Math.atan2(my, mx);
+    if (K.SPACE.isDown) firing = true;
+    if (input.locked) firing = false;
+
+    p.fireCd -= dt; p.flash -= dt; p.inv -= dt;
+    if (p.rapid > 0) p.rapid -= dt;
+    if (firing && p.fireCd <= 0) this.fire();
+
+    this.trackRoom();
+    this.updateBullets(dt);
+    this.nav.target(p.x, p.y);
+    if (this.updateZombies(dt)) return; // died
+    this.updatePriya(dt);
+    this.checkMainCleared();
+    this.updatePickups();
+    if (this.updateHack(dt)) return; // finished
+
+    if (p.hp < 30 && p.hp > 0) this.bark('lowhp');
+
+    // camera leads a little toward the aim
+    const lead = firing ? 50 : 20;
+    this.camTarget.x = p.x + Math.cos(p.angle) * lead;
+    this.camTarget.y = p.y + Math.sin(p.angle) * lead;
+
+    this.render(dt);
+  }
+
+  fire() {
+    const p = this.p, wp = WEAPONS[p.weapon], rapid = p.rapid > 0;
+    p.fireCd = wp.cd * (rapid ? 0.4 : 1);
+    const gx = p.x + Math.cos(p.angle) * 24, gy = p.y + Math.sin(p.angle) * 24;
+    for (let i = 0; i < wp.pellets; i++) {
+      const a = p.angle + (wp.pellets > 1 ? -wp.spread + (2 * wp.spread * i) / (wp.pellets - 1) + rand(-0.04, 0.04) : rand(-wp.spread, wp.spread));
+      const sp = wp.speed * rand(0.92, 1.05);
+      this.bullets.push({ x: gx, y: gy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: wp.life * rand(0.9, 1.1), dmg: wp.dmg, kb: wp.kb, rapid, pellet: wp.pellets > 1 });
+    }
+    if (wp.pellets > 1) this.cameras.main.shake(70, 0.003);
+    p.flash = wp.pellets > 1 ? 0.08 : 0.05;
+    sfx(p.weapon === 'scatter' ? 'scatter' : 'pistol');
+  }
+
+  trackRoom() {
+    const p = this.p;
+    let rk = null;
+    for (const r of ROOM_LIST) if (p.x > r.x + T / 2 && p.x < r.x + r.w - T / 2 && p.y > r.y + T / 2 && p.y < r.y + r.h - T / 2) { rk = r.key; break; }
+    if (!rk || rk === p.room) return;
+    p.room = rk;
+    if (this.G.visited.has(rk)) return;
+    this.G.visited.add(rk);
+    this.drawFog();
+    this.spawnRoom(rk);
+    const sub = { north: 'Find the Security Keycard', east: 'Grab supplies: health and rapid fire', west: 'Hold the terminal zone for 5 seconds' }[rk] || '';
+    this.banner(ROOMS[rk].name.toUpperCase(), sub);
+  }
+
+  updateBullets(dt) {
+    for (const b of this.bullets) {
+      for (let i = 0; i < 3 && b.life > 0; i++) {
+        b.x += (b.vx * dt) / 3; b.y += (b.vy * dt) / 3;
+        if (pointBlocksBullet(b.x, b.y, this.solids)) { b.life = 0; this.fx.spark.explode(4, b.x, b.y); break; }
+        for (const z of this.zombies) {
+          if (z.hp <= 0 || z.spawnT > 0.35) continue;
+          const dx = b.x - z.x, dy = b.y - z.y;
+          if (dx * dx + dy * dy < (z.r + 4) * (z.r + 4)) {
+            z.hp -= b.dmg; z.flash = 0.08; b.life = 0;
+            const kb = z.type === 'brute' ? b.kb * 0.3 : b.kb, bs = Math.hypot(b.vx, b.vy) || 1;
+            z.x += (b.vx / bs) * kb; z.y += (b.vy / bs) * kb;
+            this.fx.blood.explode(5, b.x, b.y); sfx('hit');
+            if (z.hp <= 0) this.killZombie(z);
+            break;
+          }
+        }
+      }
+      b.life -= dt;
+    }
+    this.bullets = this.bullets.filter((b) => b.life > 0);
+  }
+
+  // returns true when the player died this frame
+  updateZombies(dt) {
+    const p = this.p;
+    for (const z of this.zombies) {
+      if (z.hp <= 0) continue;
+      if (z.spawnT > 0) {
+        z.spawnT -= dt;
+        const s = clamp(1 - z.spawnT / 0.7, 0, 1);
+        z.spr.setVisible(z.spawnT < 0.7).setScale(s).setAlpha(0.3 + 0.7 * s);
+        if (z.spawnT < 0.7 && !z.dusted) { z.dusted = true; this.fx.white.explode(6, z.x, z.y); }
+        continue;
+      }
+      z.hitCd -= dt; z.flash -= dt; z.wob += dt * 6;
+      const dxp = p.x - z.x, dyp = p.y - z.y, dp = Math.hypot(dxp, dyp);
+      z.losT -= dt;
+      if (z.losT <= 0) { z.losT = rand(0.15, 0.3); z.los = dp < 320 && lineClear(z.x, z.y, p.x, p.y, z.r - 2, this.solids); }
+      let tx = p.x, ty = p.y;
+      if (!z.los && dp > 50) { const w = this.nav.step(z.x, z.y); if (w) { tx = w.x; ty = w.y; } }
+      const dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
+      z.x += (dx / d) * z.speed * dt; z.y += (dy / d) * z.speed * dt;
+      const diff = Phaser.Math.Angle.Wrap(Math.atan2(dyp, dxp) - z.face);
+      z.face += diff * Math.min(1, dt * 8);
+      if (dp < z.r + p.r + 3 && z.hitCd <= 0 && p.inv <= 0) {
+        p.hp -= z.dmg; z.hitCd = 0.9; p.inv = 0.35;
+        this.cameras.main.shake(140, 0.008);
+        this.fx.red.explode(10, p.x, p.y);
+        this.floatText(p.x, p.y - 26, '-' + z.dmg, '#ff6b6b');
+        sfx('hurt');
+        if (p.hp <= 0) { p.hp = 0; this.onDeath(); return true; }
+      }
+    }
+    // separation
+    const zs = this.zombies;
+    for (let i = 0; i < zs.length; i++) {
+      const a = zs[i]; if (a.spawnT > 0 || a.hp <= 0) continue;
+      for (let j = i + 1; j < zs.length; j++) {
+        const b = zs[j]; if (b.spawnT > 0 || b.hp <= 0) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 < rr * rr && d2 > 1e-4) {
+          const d = Math.sqrt(d2), q = (rr - d) / 2, nx = dx / d, ny = dy / d;
+          a.x -= nx * q; a.y -= ny * q; b.x += nx * q; b.y += ny * q;
+        }
+      }
+      const dx = a.x - p.x, dy = a.y - p.y, rr = a.r + p.r, d2 = dx * dx + dy * dy;
+      if (d2 < rr * rr && d2 > 1e-4) { const d = Math.sqrt(d2); a.x += (dx / d) * (rr - d); a.y += (dy / d) * (rr - d); }
+    }
+    for (const z of zs) if (z.spawnT <= 0 && z.hp > 0) collideCircle(z, this.solids);
+    this.zombies = zs.filter((z) => z.hp > 0);
+    return false;
+  }
+
+  updatePriya(dt) {
+    const pr = this.priya, p = this.p, G = this.G;
+    if (G.priya === 'hiding') {
+      if (Math.hypot(p.x - pr.x, p.y - pr.y) < 110) {
+        G.priya = 'following';
+        this.priyaTag.setText('PRIYA').setColor('#7fe3d6');
+        this.bark('priya', true);
+        this.fx.cyan.explode(14, pr.x, pr.y); sfx('pickup');
+      }
+    } else if (G.priya === 'following') {
+      const d = Math.hypot(p.x - pr.x, p.y - pr.y);
+      // safety net: if she stops closing the gap for 3s, she catches up off-screen
+      if (d < pr.bestD - 8 || d < 120) { pr.bestD = d; pr.stuckT = 0; } else pr.stuckT += dt;
+      if (pr.stuckT > 3) {
+        const spot = this.nav.openNear(p.x - Math.cos(p.angle) * 70, p.y - Math.sin(p.angle) * 70);
+        if (spot) { pr.x = spot.x; pr.y = spot.y; this.fx.cyan.explode(10, pr.x, pr.y); }
+        pr.stuckT = 0; pr.bestD = Infinity;
+      }
+      if (d > 64) {
+        const w = this.nav.step(pr.x, pr.y);
+        const los = d < 200 && lineClear(pr.x, pr.y, p.x, p.y, pr.r - 2, this.solids);
+        const tx = los || !w ? p.x : w.x, ty = los || !w ? p.y : w.y;
+        const dx = tx - pr.x, dy = ty - pr.y, dd = Math.hypot(dx, dy) || 1, sp = d > 400 ? 340 : 250;
+        pr.x += (dx / dd) * sp * dt; pr.y += (dy / dd) * sp * dt;
+        pr.angle = Math.atan2(dy, dx);
+        collideCircle(pr, this.solids);
+      }
+    }
+    this.priyaSpr.setPosition(pr.x, pr.y).setRotation(pr.angle);
+    this.priyaTag.setPosition(pr.x, pr.y - 30);
+    if (G.priya === 'hiding') this.priyaTag.setAlpha(0.6 + 0.4 * Math.sin(this.elapsed * 6));
+    else this.priyaTag.setAlpha(0.8);
+  }
+
+  checkMainCleared() {
+    const G = this.G;
+    if (G.mainCleared || !G.spawned.main || this.zombies.some((z) => z.room === 'main')) return;
+    G.mainCleared = true;
+    for (const d of this.doors) if (d.need === 'clear') d.open = true;
+    this.rebuildSolids(); this.refreshDoorSigns(); sfx('door');
+    this.banner('FLOOR CLEARED', 'North and East doors unlocked. West needs a Keycard', 3.4);
+    this.bark('cleared');
+  }
+
+  updatePickups() {
+    const p = this.p;
+    for (const k of this.pickups) {
+      if (k.taken) continue;
+      const bob = Math.sin(this.elapsed * 3 + k.phase) * 3;
+      k.spr.setY(k.y + bob);
+      k.glow.setScale(0.8 + 0.12 * Math.sin(this.elapsed * 4 + k.phase));
+      if (Math.hypot(k.x - p.x, k.y - p.y) >= k.r + p.r) continue;
+      if (k.type === 'health' && p.hp >= p.maxHp) continue;
+      this.removePickup(k); sfx('pickup');
+      const fxKey = { keycard: 'cyan', health: 'red', scatter: 'purple', file: 'spark', rapid: 'spark' }[k.type];
+      this.fx[fxKey].explode(22, k.x, k.y);
+      if (k.type === 'keycard') {
+        this.G.keycard = true;
+        this.doors.find((d) => d.id === 'W').open = true;
+        this.rebuildSolids(); this.refreshDoorSigns();
+        this.banner('KEYCARD ACQUIRED', 'Security Hub (West) unlocked', 3.2);
+        this.bark('keycard');
+      } else if (k.type === 'health') {
+        const h = Math.min(50, p.maxHp - p.hp); p.hp += h;
+        this.floatText(k.x, k.y - 20, `+${h} HP`, '#7dff8a');
+        this.banner('HEALTH PACK', `+${h} HP`, 1.8);
+      } else if (k.type === 'rapid') {
+        p.rapid = 15; this.banner('RAPID FIRE!', '15 seconds of pure office rage', 2);
+      } else if (k.type === 'scatter') {
+        p.weapon = 'scatter'; p.fireCd = 0;
+        this.banner('SCATTER SHOT', 'Fires 6 pellets in a wide cone. Get close: short range, huge damage', 4);
+        this.bark('scatter');
+      } else if (k.type === 'file') {
+        this.G.files.push(k.file.id);
+        this.openFile(k.file);
+      }
+    }
+  }
+
+  openFile(file) {
+    releaseAll(); input.locked = true;
+    this.scene.pause();
+    this.hud().showFile(file, () => {
+      input.locked = false;
+      this.scene.resume();
+      this.bark('file');
+    });
+  }
+
+  // returns true when the map has finished
+  updateHack(dt) {
+    const G = this.G, H = G.hack, p = this.p;
+    if (G.keycard && !H.done) {
+      const inZone = Math.hypot(p.x - TERMINAL.x, p.y - TERMINAL.y) < TERMINAL.r;
+      const helper = G.priya === 'following' && Math.hypot(this.priya.x - TERMINAL.x, this.priya.y - TERMINAL.y) < 240;
+      if (inZone) {
+        if (!H.started) { H.started = true; this.banner('HACKING TERMINAL', 'Stay in the zone! They are coming…', 2.4); this.bark('hack'); }
+        if (helper) this.bark('hackPriya');
+        H.progress += dt * (helper ? PRIYA_HACK_BONUS : 1);
+      } else H.progress = Math.max(0, H.progress - dt * 0.4);
+      if (H.started) {
+        H.spawnT -= dt;
+        if (H.spawnT <= 0 && this.zombies.length < 22) {
+          H.spawnT = rand(0.55, 0.95);
+          const sp = Phaser.Utils.Array.GetRandom(HACK_SPAWNS);
+          this.addZombie(Math.random() < 0.35 ? 'runner' : 'walker', sp[0] + rand(-20, 20), sp[1] + rand(-10, 10), 'west', 0);
+        }
+      }
+      if (H.progress >= TERMINAL.need) {
+        H.done = true; H.doneT = 1.6; sfx('win');
+        this.banner('ACCESS GRANTED', 'Map 1 complete', 2);
+        for (const z of this.zombies) { this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); z.spr.destroy(); }
+        this.zombies = [];
+        this.cameras.main.flash(300, 120, 255, 170);
+      }
+    }
+    if (H.done) { H.doneT -= dt; if (H.doneT <= 0) { this.finishRun(); return true; } }
+    return false;
+  }
+
+  // ------------------------------------------------------------------ per-frame visuals
+  render() {
+    const p = this.p, G = this.G, t = this.elapsed;
+    this.playerSpr.setTexture(p.rapid > 0 ? 'player_rapid' : 'player').setPosition(p.x, p.y).setRotation(p.angle)
+      .setAlpha(p.inv > 0 && Math.floor(t * 30) % 2 ? 0.45 : 1);
+    for (const z of this.zombies) {
+      if (z.spawnT > 0) { z.spr.setPosition(z.x, z.y); continue; }
+      z.spr.setPosition(z.x, z.y).setRotation(z.face + Math.sin(z.wob) * 0.08);
+      if (z.flash > 0) z.spr.setTintFill(0xffffff); else z.spr.clearTint();
+    }
+
+    const g = this.dynG.clear();
+    // server LEDs
+    for (const s of this.baseSolids) {
+      if (s.type !== 'rack' || !G.visited.has('north')) continue;
+      for (let yy = s.y + 10; yy < s.y + s.h - 6; yy += 14) {
+        g.fillStyle(Math.sin(t * 5 + yy * 0.37 + s.x) > 0 ? 0x39ff8a : 0x155a33).fillRect(s.x + 7, yy + 3, 4, 4);
+        g.fillStyle(Math.sin(t * 3.3 + yy) > 0.6 ? 0xff9b2f : 0x4a2a10).fillRect(s.x + 14, yy + 3, 4, 4);
+      }
+    }
+    // terminal + zone
+    if (G.visited.has('west') || G.keycard) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 4), pr = G.hack.progress / TERMINAL.need;
+      g.fillStyle(G.hack.done ? 0x5aff8c : 0x3cc8ff, G.hack.done ? 0.25 : 0.08 + pulse * 0.07).fillCircle(TERMINAL.x, TERMINAL.y, TERMINAL.r);
+      g.lineStyle(3, 0x5ad2ff, 0.7);
+      for (let i = 0; i < 16; i++) { const a = t * 0.6 + (i / 16) * TAU; g.beginPath(); g.arc(TERMINAL.x, TERMINAL.y, TERMINAL.r, a, a + 0.22); g.strokePath(); }
+      if (pr > 0) { g.lineStyle(9, 0x5fffb0); g.beginPath(); g.arc(TERMINAL.x, TERMINAL.y, TERMINAL.r - 8, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, pr)); g.strokePath(); }
+      g.fillStyle(G.hack.done ? 0x4cff8a : G.keycard ? 0x50c8ff : 0x33404d, G.keycard && !G.hack.done ? 0.6 + 0.4 * Math.sin(t * 6) : 1)
+        .fillRect(TERMINAL.x - 30, TERMINAL.y - 22, 60, 26);
+    }
+    // doors
+    for (const d of this.doors) {
+      const st = this.doorState(d);
+      if (st !== 'open') {
+        g.fillStyle(st === 'key' ? 0x7a6418 : 0x6e1f1f).fillRect(d.x, d.y, d.w, d.h);
+        g.fillStyle(st === 'key' ? 0xf2c94c : 0xd94141);
+        const horiz = d.w > d.h;
+        for (let i = 0; i < (horiz ? d.w : d.h); i += 22) horiz ? g.fillRect(d.x + i, d.y, 8, d.h) : g.fillRect(d.x, d.y + i, d.w, 8);
+      } else {
+        g.fillStyle(0x50ff8c, 0.14).fillRect(d.x, d.y, d.w, d.h);
+        const c = { x: d.x + d.w / 2, y: d.y + d.h / 2 }, bob = Math.sin(t * 5) * 6;
+        const ax = c.x - Math.cos(d.ang) * (70 + bob), ay = c.y - Math.sin(d.ang) * (70 + bob), ca = Math.cos(d.ang), sa = Math.sin(d.ang);
+        g.fillStyle(0x5fff9a, 0.75).fillTriangle(ax + ca * 14, ay + sa * 14, ax - ca * 8 - sa * 12, ay - sa * 8 + ca * 12, ax - ca * 8 + sa * 12, ay - sa * 8 - ca * 12);
+      }
+    }
+
+    // bullets, muzzle flash, brute HP bars
+    const f = this.fxG.clear();
+    for (const b of this.bullets) {
+      const tl = b.pellet ? 0.012 : 0.018;
+      f.lineStyle(b.pellet ? 3 : 3.5, b.rapid ? 0xffb347 : b.pellet ? 0xe2c8ff : 0xfff3a0);
+      f.lineBetween(b.x, b.y, b.x - b.vx * tl, b.y - b.vy * tl);
+    }
+    if (p.flash > 0) {
+      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), mx = p.x + ca * 34 - sa * 5, my = p.y + sa * 34 + ca * 5;
+      f.fillStyle(0xfff2a8).fillCircle(mx, my, p.weapon === 'scatter' ? 9 : 6);
+    }
+    for (const z of this.zombies) if (z.type === 'brute' && z.hp < z.maxHp && z.spawnT <= 0) {
+      f.fillStyle(0x000000, 0.6).fillRect(z.x - 20, z.y - z.r - 12, 40, 5);
+      f.fillStyle(0xdd3333).fillRect(z.x - 20, z.y - z.r - 12, (40 * z.hp) / z.maxHp, 5);
+    }
+  }
+
+  // ------------------------------------------------------------------ objective (read by the HUD)
+  objective() {
+    const G = this.G, p = this.p;
+    const sc = this.pickups.find((k) => k.type === 'scatter' && !k.taken);
+    if (sc) return { text: 'Pick up the Scatter Shot!', x: sc.x, y: sc.y, label: 'SCATTER SHOT' };
+    if (!G.mainCleared) {
+      const left = this.zombies.filter((z) => z.room === 'main');
+      let best = null, bd = Infinity;
+      for (const z of left) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < bd) { bd = d; best = z; } }
+      return { text: `Clear the Cubicle Floor: ${left.length} zombie${left.length === 1 ? '' : 's'} left`, x: best ? best.x : null, y: best ? best.y : null, label: 'ZOMBIE', minor: true };
+    }
+    if (!G.keycard) {
+      if (p.room !== 'north') { const d = this.doors[0]; return { text: 'Find the Security Keycard in the Server Room (North)', x: d.x + d.w / 2, y: d.y + d.h / 2, label: 'SERVER ROOM' }; }
+      const k = this.pickups.find((q) => q.type === 'keycard');
+      return { text: 'Grab the glowing Security Keycard', x: k.x, y: k.y, label: 'KEYCARD' };
+    }
+    if (!G.hack.done) {
+      if (p.room !== 'west') { const d = this.doors[2]; return { text: 'Go to the Security Hub (West)', x: d.x + d.w / 2, y: d.y + d.h / 2, label: 'SECURITY HUB' }; }
+      const pct = Math.floor((G.hack.progress / TERMINAL.need) * 100);
+      return { text: G.hack.started ? `Hacking terminal… ${pct}%. Stay in the zone!` : 'Stand in the terminal zone for 5 seconds', x: TERMINAL.x, y: TERMINAL.y, label: 'TERMINAL' };
+    }
+    return { text: 'ACCESS GRANTED', x: null, y: null };
+  }
+
+  // ------------------------------------------------------------------ run end
+  onDeath() {
+    releaseAll();
+    this.fx.blood.explode(30, this.p.x, this.p.y);
+    this.scene.pause();
+    const kept = Math.floor(this.G.scrap * DEATH_KEEP);
+    this.scene.launch('Results', { mode: 'dead', kills: this.G.kills, scrap: this.G.scrap, kept, canRevive: !this.G.revived });
+  }
+
+  revive() {
+    const p = this.p;
+    this.G.revived = true;
+    p.hp = p.maxHp; p.inv = 2;
+    for (const z of this.zombies) if (Math.hypot(z.x - p.x, z.y - p.y) < 170) { z.hp = 0; this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); z.spr.destroy(); }
+    this.zombies = this.zombies.filter((z) => z.hp > 0);
+    this.cameras.main.flash(400, 255, 255, 255);
+    this.scene.resume();
+  }
+
+  // death without revive: bank half the kill scrap
+  bankDeath() {
+    const kept = Math.floor(this.G.scrap * DEATH_KEEP);
+    const files = this.G.files;
+    updateSave((s) => { s.scrap += kept; s.files = [...new Set([...s.files, ...files])]; });
+    return kept;
+  }
+
+  finishRun() {
+    const G = this.G, p = this.p;
+    G.ended = true;
+    releaseAll();
+    const hpLeft = Math.round(p.hp);
+    const earned = G.scrap + MAP_BONUS * 1 + hpLeft;
+    const stars = 1 + (hpLeft >= 50 ? 1 : 0) + (G.time <= PAR_TIME ? 1 : 0);
+    const rescued = G.priya === 'following' && Math.hypot(this.priya.x - p.x, this.priya.y - p.y) < 600;
+    let newStars = false;
+    const save = updateSave((s) => {
+      s.scrap += earned;
+      if ((s.stars[MAP_ID] || 0) < stars) { s.stars[MAP_ID] = stars; newStars = true; }
+      if (!s.bestTime[MAP_ID] || G.time < s.bestTime[MAP_ID]) s.bestTime[MAP_ID] = Math.round(G.time);
+      s.files = [...new Set([...s.files, ...G.files])];
+      if (rescued && !s.survivors.includes('priya')) s.survivors.push('priya');
+    });
+    const summary = {
+      mode: 'win', kills: G.kills, killScrap: G.scrap, bonus: MAP_BONUS, hpLeft, earned, stars, newStars,
+      time: G.time, par: PAR_TIME, hp50: hpLeft >= 50, underPar: G.time <= PAR_TIME,
+      files: G.files.length, filesTotal: STORY_FILES.length, rescued, bank: save.scrap,
+    };
+    this.scene.stop('Hud');
+    this.scene.start('Cutscene', { key: 'outro', next: 'Results', nextData: summary });
+  }
+}
