@@ -339,6 +339,12 @@ let cam = { x: 900, y: 1200 }, shake = 0, time = 0;
 let G; // progress
 let banner = { text: '', sub: '', t: 0 };
 
+const WEAPONS = {
+  pistol:  { name: 'PISTOL',       cd: 0.30, pellets: 1, spread: 0.03, speed: 950, life: 0.75, dmg: 1.5, kb: 6 },
+  scatter: { name: 'SCATTER SHOT', cd: 0.55, pellets: 6, spread: 0.30, speed: 820, life: 0.38, dmg: 1,   kb: 10 },
+};
+const SCATTER_KILLS = 5;
+
 const ZTYPES = {
   walker: { r: 15, hp: 3,  speed: [62, 88],   dmg: 10, scrap: 5,  color: '#5f8f4e', dark: '#3b5e30' },
   runner: { r: 13, hp: 2,  speed: [150, 175], dmg: 8,  scrap: 8,  color: '#9aa95a', dark: '#5d6930' },
@@ -346,7 +352,7 @@ const ZTYPES = {
 };
 
 function resetGame() {
-  player = { x: 900, y: 1260, r: 16, hp: 100, maxHp: 100, angle: -Math.PI / 2, fireCd: 0, rapid: 0, inv: 0, flash: 0, room: 'main' };
+  player = { x: 900, y: 1260, r: 16, hp: 100, maxHp: 100, angle: -Math.PI / 2, weapon: 'pistol', fireCd: 0, rapid: 0, inv: 0, flash: 0, room: 'main' };
   zombies = []; bullets = []; particles = []; decals = []; floaters = [];
   pickups = [
     { type: 'keycard', x: 655, y: -740, r: 22, taken: false },
@@ -355,7 +361,7 @@ function resetGame() {
   ];
   G = { visited: new Set(['main']), spawned: {}, mainCleared: false, keycard: false,
         hack: { progress: 0, started: false, done: false, spawnT: 0, doneT: 0 },
-        kills: 0, scrap: 0, time: 0, doubled: false, earned: 0 };
+        kills: 0, scrap: 0, time: 0, doubled: false, earned: 0, scatterDropped: false };
   for (const d of DOORS) d.open = false;
   rebuildSolids();
   cam.x = player.x; cam.y = player.y;
@@ -383,7 +389,7 @@ function spawnRoom(key) {
   if (G.spawned[key]) return;
   G.spawned[key] = true;
   const plan = {
-    main:  { walker: 20, runner: 5, brute: 2, minD: 480 },
+    main:  { walker: 9,  runner: 2, brute: 1, minD: 480 },
     north: { walker: 7,  runner: 5, brute: 0, minD: 260 },
     east:  { walker: 6,  runner: 4, brute: 1, minD: 300 },
     west:  { walker: 4,  runner: 2, brute: 0, minD: 300 },
@@ -463,13 +469,16 @@ function update(dt) {
   player.fireCd -= dt;
   if (player.rapid > 0) player.rapid -= dt;
   if (firing && player.fireCd <= 0) {
-    const rapid = player.rapid > 0;
-    player.fireCd = rapid ? 0.055 : 0.14;
-    const spread = rapid ? 0.09 : 0.035;
-    const a = player.angle + rand(-spread, spread);
+    const rapid = player.rapid > 0, wp = WEAPONS[player.weapon];
+    player.fireCd = wp.cd * (rapid ? 0.4 : 1);
     const gx = player.x + Math.cos(player.angle) * 24, gy = player.y + Math.sin(player.angle) * 24;
-    bullets.push({ x: gx, y: gy, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950, life: 0.75, rapid });
-    player.flash = 0.05;
+    for (let i = 0; i < wp.pellets; i++) {
+      const a = player.angle + (wp.pellets > 1 ? -wp.spread + (2 * wp.spread) * i / (wp.pellets - 1) + rand(-0.04, 0.04) : rand(-wp.spread, wp.spread));
+      const sp = wp.speed * rand(0.92, 1.05);
+      bullets.push({ x: gx, y: gy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: wp.life * rand(0.9, 1.1), dmg: wp.dmg, kb: wp.kb, rapid, pellet: wp.pellets > 1 });
+    }
+    if (wp.pellets > 1) shake = Math.max(shake, 3);
+    player.flash = wp.pellets > 1 ? 0.08 : 0.05;
     if (time - lastShotSfx > 0.05) { sfx('shoot'); lastShotSfx = time; }
   }
   player.flash -= dt; player.inv -= dt;
@@ -495,9 +504,9 @@ function update(dt) {
         if (z.hp <= 0 || z.spawnT > 0.35) continue;
         const dx = b.x - z.x, dy = b.y - z.y;
         if (dx * dx + dy * dy < (z.r + 4) * (z.r + 4)) {
-          z.hp -= 1; z.flash = 0.08; b.life = 0;
-          const kb = z.type === 'brute' ? 2 : 7;
-          z.x += b.vx / 950 * kb; z.y += b.vy / 950 * kb;
+          z.hp -= b.dmg; z.flash = 0.08; b.life = 0;
+          const kb = z.type === 'brute' ? b.kb * 0.3 : b.kb, bs = Math.hypot(b.vx, b.vy) || 1;
+          z.x += b.vx / bs * kb; z.y += b.vy / bs * kb;
           burst(b.x, b.y, '#7a1e1e', 5, 140, 2.5);
           sfx('hit');
           if (z.hp <= 0) killZombie(z);
@@ -584,7 +593,7 @@ function update(dt) {
     if (Math.hypot(p.x - player.x, p.y - player.y) < p.r + player.r) {
       if (p.type === 'health' && player.hp >= player.maxHp) continue;
       p.taken = true; sfx('pickup');
-      burst(p.x, p.y, p.type === 'keycard' ? '#5ff' : p.type === 'health' ? '#f66' : '#fa3', 22, 220, 3);
+      burst(p.x, p.y, p.type === 'keycard' ? '#5ff' : p.type === 'health' ? '#f66' : p.type === 'scatter' ? '#c9f' : '#fa3', 22, 220, 3);
       if (p.type === 'keycard') {
         G.keycard = true;
         const w = DOORS.find(d => d.id === 'W'); w.open = true; rebuildSolids();
@@ -592,6 +601,9 @@ function update(dt) {
       } else if (p.type === 'health') {
         const h = Math.min(50, player.maxHp - player.hp); player.hp += h;
         floatText(p.x, p.y - 20, '+' + h + ' HP', '#7dff8a'); showBanner('HEALTH PACK', '+' + h + ' HP', 1.8);
+      } else if (p.type === 'scatter') {
+        player.weapon = 'scatter'; player.fireCd = 0;
+        showBanner('SCATTER SHOT', 'Fires 6 pellets in a wide cone. Get close — short range, huge damage', 4);
       } else if (p.type === 'rapid') {
         player.rapid = 15; showBanner('RAPID FIRE!', '15 seconds of pure office rage', 2);
       }
@@ -646,6 +658,11 @@ function addDecal(x, y, r) {
 function killZombie(z) {
   const t = ZTYPES[z.type];
   G.kills++; G.scrap += t.scrap;
+  if (!G.scatterDropped && G.kills >= SCATTER_KILLS) {
+    G.scatterDropped = true;
+    pickups.push({ type: 'scatter', x: z.x, y: z.y, r: 22, taken: false });
+    showBanner('WEAPON DROP!', 'A zombie dropped a Scatter Shot — grab it', 2.6);
+  }
   floatText(z.x, z.y - 18, '+' + t.scrap + ' scrap');
   burst(z.x, z.y, '#7a1e1e', 16, 200, 3.5); burst(z.x, z.y, z.type === 'runner' ? '#8a9a4a' : '#4f7a3f', 6, 140, 3);
   addDecal(z.x, z.y, z.r); sfx('die'); shake = Math.max(shake, z.type === 'brute' ? 7 : 2.5);
@@ -655,6 +672,8 @@ function killZombie(z) {
 //  OBJECTIVE
 // ======================================================================
 function objective() {
+  const sc = pickups.find(p => p.type === 'scatter' && !p.taken);
+  if (sc) return { text: 'Pick up the Scatter Shot!', x: sc.x, y: sc.y, label: 'SCATTER SHOT' };
   if (!G.mainCleared) {
     const n = zombies.filter(z => z.room === 'main').length;
     let best = null, bd = Infinity;
@@ -843,7 +862,7 @@ function drawPickups() {
     if (p.taken) continue;
     const bob = Math.sin(time * 3 + p.x) * 3, pulse = 0.5 + 0.5 * Math.sin(time * 4);
     ctx.save(); ctx.translate(p.x, p.y + bob);
-    const glow = { keycard: '80,255,255', health: '255,90,90', rapid: '255,170,40' }[p.type];
+    const glow = { keycard: '80,255,255', health: '255,90,90', rapid: '255,170,40', scatter: '200,140,255' }[p.type];
     const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 46 + pulse * 10);
     g.addColorStop(0, `rgba(${glow},0.55)`); g.addColorStop(1, `rgba(${glow},0)`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 56, 0, TAU); ctx.fill();
@@ -855,6 +874,12 @@ function drawPickups() {
     } else if (p.type === 'health') {
       ctx.fillStyle = '#f4f4f4'; roundRect(-15, -12, 30, 24, 4); ctx.fill();
       ctx.fillStyle = '#e53935'; ctx.fillRect(-3.5, -9, 7, 18); ctx.fillRect(-9, -3.5, 18, 7);
+    } else if (p.type === 'scatter') {
+      ctx.rotate(-0.4);
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(-18, -4, 12, 9);        // stock
+      ctx.fillStyle = '#2b2d33'; ctx.fillRect(-7, -5, 26, 10);        // receiver + barrel
+      ctx.fillStyle = '#4a4d55'; ctx.fillRect(-2, 4, 12, 4);          // pump
+      ctx.fillStyle = '#c9a2ff'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(24, -6 + i * 6, 2, 0, TAU); ctx.fill(); }
     } else {
       ctx.fillStyle = '#2a2016'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill();
       ctx.strokeStyle = '#ffab2e'; ctx.lineWidth = 3; ctx.stroke();
@@ -862,7 +887,7 @@ function drawPickups() {
     }
     ctx.restore();
     ctx.font = 'bold 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(${glow},0.95)`;
-    ctx.fillText({ keycard: 'SECURITY KEYCARD', health: 'HEALTH PACK', rapid: 'RAPID FIRE' }[p.type], p.x, p.y + 36);
+    ctx.fillText({ keycard: 'SECURITY KEYCARD', health: 'HEALTH PACK', rapid: 'RAPID FIRE', scatter: 'SCATTER SHOT' }[p.type], p.x, p.y + 36);
   }
 }
 
@@ -943,7 +968,8 @@ function render() {
   ctx.lineCap = 'round';
   for (const b of bullets) {
     ctx.strokeStyle = b.rapid ? '#ffb347' : '#fff3a0'; ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.018, b.y - b.vy * 0.018); ctx.stroke();
+    const tl = b.pellet ? 0.012 : 0.018; ctx.lineWidth = b.pellet ? 3 : 3.5; if (b.pellet && !b.rapid) ctx.strokeStyle = '#e2c8ff';
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * tl, b.y - b.vy * tl); ctx.stroke();
   }
   for (const p of particles) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
   ctx.globalAlpha = 1;
@@ -1003,7 +1029,7 @@ const MM = { w: 160 };
 function drawHUD() {
   const pad = 12, top = 12 + (window.visualViewport ? 0 : 0);
   // HP
-  ctx.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(pad, top, 180, 56, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(pad, top, 180, 76, 10); ctx.fill();
   ctx.fillStyle = '#e8efe8'; ctx.font = 'bold 12px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.fillText('HP', pad + 10, top + 8);
   ctx.fillStyle = '#2a1414'; roundRect(pad + 32, top + 8, 136, 14, 5); ctx.fill();
@@ -1013,7 +1039,15 @@ function drawHUD() {
   ctx.fillStyle = '#ffd65a'; ctx.font = 'bold 13px system-ui,sans-serif';
   ctx.fillText(`⚙ ${G.scrap} scrap`, pad + 10, top + 31);
   ctx.fillStyle = '#c8d2c6'; ctx.textAlign = 'right'; ctx.fillText(`☠ ${G.kills}`, pad + 170, top + 31);
-  let y2 = top + 62;
+  const wpn = WEAPONS[player.weapon];
+  ctx.textAlign = 'left'; ctx.font = 'bold 12px system-ui,sans-serif';
+  ctx.fillStyle = player.weapon === 'scatter' ? '#c9a2ff' : '#cfd8cc';
+  ctx.fillText('▸ ' + wpn.name, pad + 10, top + 53);
+  if (player.weapon === 'pistol') {
+    ctx.fillStyle = '#8f9c8c'; ctx.textAlign = 'right';
+    ctx.fillText(`upgrade ${Math.min(G.kills, SCATTER_KILLS)}/${SCATTER_KILLS}`, pad + 170, top + 53);
+  }
+  let y2 = top + 82;
   if (G.keycard) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(pad, y2, 116, 24, 8); ctx.fill();
     ctx.fillStyle = '#6ff'; ctx.textAlign = 'left'; ctx.font = 'bold 12px system-ui,sans-serif'; ctx.fillText('▣ KEYCARD', pad + 10, y2 + 6);
@@ -1029,7 +1063,7 @@ function drawHUD() {
   const o = objective();
   const narrow = W < 640;
   const mmBottom = 12 + WORLD.h * (MM.w / WORLD.w) + 26;
-  const oy = narrow ? Math.max(top + 62 + (G.keycard ? 30 : 0) + (player.rapid > 0 ? 30 : 0) + 4, mmBottom) : top;
+  const oy = narrow ? Math.max(top + 82 + (G.keycard ? 30 : 0) + (player.rapid > 0 ? 30 : 0) + 4, mmBottom) : top;
   ctx.font = 'bold 14px system-ui,sans-serif';
   const maxW = narrow ? W - 24 : W - 2 * (MM.w + 40) - 200;
   let text = o.text;
@@ -1202,7 +1236,7 @@ state = 'menu';
 requestAnimationFrame(frame);
 
 // test hook
-window.__RD = { get G() { return G; }, get player() { return player; }, get zombies() { return zombies; }, set zombies(v) { zombies = v; }, DOORS, startGame };
+window.__RD = { get G() { return G; }, get pickups() { return pickups; }, get player() { return player; }, get zombies() { return zombies; }, set zombies(v) { zombies = v; }, DOORS, startGame };
 })();
 </script>
 </body>
