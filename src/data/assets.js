@@ -56,8 +56,9 @@ export function soundFiles(name) {
 // Rook's sprite: a top-down render of your character, transparent background.
 //   worldSize: how wide the sprite is in the game world (the collision circle is 32 wide)
 //   facing:    which way the character faces in the image ('right' | 'up' | 'down' | 'left')
-//   muzzle:    distance from the centre to the rifle's muzzle, in world pixels
-export const PLAYER_SPRITE = { file: 'sprites/player.png', worldSize: 72, facing: 'right', muzzle: 40 };
+//   muzzle:    distance from the centre to the rifle's muzzle along the facing line, in world pixels
+//   muzzleSide: how far the muzzle sits to the right of that line (the gun is held on the right side)
+export const PLAYER_SPRITE = { file: 'sprites/player.png', worldSize: 104, facing: 'right', muzzle: 45, muzzleSide: 18 };
 export const FACING_OFFSET = { right: 0, down: -Math.PI / 2, up: Math.PI / 2, left: Math.PI };
 
 export function firstExisting(base, exts) {

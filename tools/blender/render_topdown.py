@@ -28,6 +28,9 @@ from mathutils import Vector
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    for i in range(len(argv) - 1):   # "--forward -Y" would read -Y as a flag
+        if argv[i] == "--forward": argv[i:i + 2] = [f"--forward={argv[i + 1]}", ""]
+    argv = [a for a in argv if a]
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="//player.png")
     ap.add_argument("--size", type=int, default=512)

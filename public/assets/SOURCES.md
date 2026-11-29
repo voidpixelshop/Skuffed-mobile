@@ -1,0 +1,22 @@
+# Where these assets came from (copied from hybrid_engine on Jonah's PC, 2026-11-29)
+
+| Slot | Source file (hybrid_engine/assets/sounds) |
+|---|---|
+| pistol / scatter | gun_pistol / gun_shotgun |
+| hit_1, hit_2 | hit_flesh, hit_flesh2 |
+| die / brute_die | z_death / z_death_slow |
+| hurt_1-3 | grunt_hurt_1-3 |
+| footstep_1-4 | step_carpet_1-4 |
+| groan_1-2 | z_groan, z_groan2 |
+| pickup / weapon_pickup / powerup / keycard | points / shotgun_pump / magic_heal / kenney_rpg_metalclick |
+| door / radio / page / hack_loop | door_open / radio_click / page_turn / tv_static_loop |
+| win / revive / ui / reward | kenney_ui_confirmation_001 / magic_heal / ui_click / buy |
+| ambience | neon_buzz_loop |
+| music_menu / music_game / music_win | music_doom1 / music_doom2 (Skuffed originals) / arcade_win |
+
+Licences: see hybrid_engine/assets/docs/credits.txt (Kenney CC0, Pixabay Content License, Skuffed's own music).
+NOTE: credits.txt says some of the earliest zombie-mode sounds (z_*, gun_*, grunt_*) are "still being traced to their makers".
+Check those before an app-store release with ads.
+
+sprites/player.png: Jonah's Avaturn avatar (characters/me.glb), Mixamo "rifle aiming idle" frame 10, tommygun model,
+rendered with tools/blender/pose_avaturn_rifle.py -> centre_on_head.py -> render_topdown.py (Blender 5.2, EEVEE, 512 px).

@@ -61,6 +61,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.hasRender) { const f = this.playerSpr.frame; this.playerSpr.setScale(PLAYER_SPRITE.worldSize / Math.max(f.width, f.height)); }
     this.facingOffset = this.hasRender ? (FACING_OFFSET[PLAYER_SPRITE.facing] || 0) : 0;
     this.muzzle = this.hasRender ? PLAYER_SPRITE.muzzle : 24;
+    this.muzzleSide = this.hasRender ? (PLAYER_SPRITE.muzzleSide || 0) : 0;   // + = to the right of the facing line (the gun hand)
     this.stepT = 0; this.groanT = 3;
 
     // particles
@@ -374,7 +375,8 @@ export default class GameScene extends Phaser.Scene {
   fire() {
     const p = this.p, wp = WEAPONS[p.weapon], rapid = p.rapid > 0;
     p.fireCd = wp.cd * (rapid ? 0.4 : 1);
-    const gx = p.x + Math.cos(p.angle) * this.muzzle, gy = p.y + Math.sin(p.angle) * this.muzzle;
+    const ca = Math.cos(p.angle), sa = Math.sin(p.angle);
+    const gx = p.x + ca * this.muzzle - sa * this.muzzleSide, gy = p.y + sa * this.muzzle + ca * this.muzzleSide;
     for (let i = 0; i < wp.pellets; i++) {
       const a = p.angle + (wp.pellets > 1 ? -wp.spread + (2 * wp.spread * i) / (wp.pellets - 1) + rand(-0.04, 0.04) : rand(-wp.spread, wp.spread));
       const sp = wp.speed * rand(0.92, 1.05);
@@ -649,7 +651,7 @@ export default class GameScene extends Phaser.Scene {
       f.lineBetween(b.x, b.y, b.x - b.vx * tl, b.y - b.vy * tl);
     }
     if (p.flash > 0) {
-      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), side = this.hasRender ? 0 : 5, mx = p.x + ca * (this.muzzle + 10) - sa * side, my = p.y + sa * (this.muzzle + 10) + ca * side;
+      const ca = Math.cos(p.angle), sa = Math.sin(p.angle), side = this.hasRender ? this.muzzleSide : 5, mx = p.x + ca * (this.muzzle + 10) - sa * side, my = p.y + sa * (this.muzzle + 10) + ca * side;
       f.fillStyle(0xfff2a8).fillCircle(mx, my, p.weapon === 'scatter' ? 9 : 6);
     }
     for (const z of this.zombies) if (z.type === 'brute' && z.hp < z.maxHp && z.spawnT <= 0) {
