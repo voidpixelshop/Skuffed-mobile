@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.png
 !public/assets/**/*.png
+art/characters/*.glb
+*.blend
+*.blend1
+cutscenes_blend/renders/

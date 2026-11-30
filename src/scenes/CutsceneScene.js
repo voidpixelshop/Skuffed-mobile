@@ -5,6 +5,7 @@ import { initAudio, sfx, music } from '../systems/sfx.js';
 import { clamp } from '../systems/physics.js';
 import { panelMedia } from '../data/assets.js';
 import { makeFaceBox } from '../systems/facebox.js';
+import { speakTime } from '../systems/talk.js';
 
 const FACECOL = { MAYA: 0x5fd0ff, ROOK: 0x9fe36b, VALE: 0xff6b6b, PRIYA: 0x7fe3d6 };
 
@@ -55,11 +56,11 @@ export default class CutsceneScene extends Phaser.Scene {
     this.panel = this.script.panels[i];
     // Rendered media for this panel (from Blender etc.) replaces the drawn art.
     const m = panelMedia(this.key, i + 1), key = 'cs_' + m.id;
-    this.mediaDone = true; this.voiceDur = 0;
+    this.mediaDone = true; this.voiceDur = 0; this.mediaIsVideo = false;
     if (m.video && this.cache.video.exists(key)) {
       this.media = this.add.video(0, 0, key).setDepth(1);
       this.media.play(false);
-      this.mediaDone = false;
+      this.mediaDone = false; this.mediaIsVideo = true;
       this.media.once('complete', () => { this.mediaDone = true; });
     } else if (this.textures.exists(key)) {
       this.media = this.add.image(0, 0, key).setDepth(1);
@@ -132,8 +133,9 @@ export default class CutsceneScene extends Phaser.Scene {
     b.fillStyle(0x0b0e10).fillRect(0, artH, W, capH);
     b.lineStyle(2, 0x9fe36b, 0.5).lineBetween(0, artH, W, artH);
     const padX = Math.max(18, (W - 760) / 2);
-    const fs = Math.min(capH - 28, 120);
-    const hasFace = !!P.who && this.face.draw(b, P.who, padX, artH + 14, fs, FACECOL[P.who] || 0xffffff, 1, this.pt, this.typed < P.text.length);
+    const fs = Math.min(capH - 28, 140);
+    // a rendered video panel shows the speaker itself, so the face box is only for drawn / still panels
+    const hasFace = !!P.who && !this.mediaIsVideo && this.face.draw(b, P.who, padX, artH + 14, fs, FACECOL[P.who] || 0xffffff, 1, this.pt, P);
     if (!hasFace) this.face.hide();
     const tx = hasFace ? padX + fs + 16 : padX;
     this.tWho.setText(P.who ? P.who : 'CAPTION').setColor(SPEAKER[P.who] || '#ffd65a').setPosition(tx, artH + 16);
@@ -141,9 +143,9 @@ export default class CutsceneScene extends Phaser.Scene {
       .setFontStyle(P.who ? 'normal' : 'italic');
     const doneTyping = this.typed >= P.text.length;
     this.tHint.setPosition(W - padX, H - 12).setAlpha(doneTyping ? 0.5 + 0.5 * Math.sin(this.pt * 5) : 0);
-    this.tCount.setPosition(padX, H - 26).setText(`${this.script.name.toUpperCase()} · ${this.idx + 1}/${this.script.panels.length}`);
+    this.tCount.setPosition(tx, H - 26).setText(`${this.script.name.toUpperCase()} · ${this.idx + 1}/${this.script.panels.length}`);
     this.skip.setPosition(W - 16, 16);
-    if (doneTyping && this.mediaDone) { this.waitT += dt; if (this.waitT > (this.voiceDur || this.media ? 1.2 : 4.5)) this.advance(); }
+    if (doneTyping && this.mediaDone && (!P.who || this.pt > speakTime(P.text))) { this.waitT += dt; if (this.waitT > (this.voiceDur || this.media ? 1.2 : 4.5)) this.advance(); }
   }
 
   // one-time text inside a panel

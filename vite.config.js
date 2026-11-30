@@ -15,7 +15,7 @@ function assetManifest() {
       for (const f of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, f.name);
         if (f.isDirectory()) walk(p);
-        else if (!f.name.startsWith('.') && !/\.(md|txt|json5?)$/i.test(f.name)) out.push(path.relative(dir, p).split(path.sep).join('/'));
+        else if (!f.name.startsWith('.') && (!/\.(md|txt|json5?)$/i.test(f.name) || /talk[\\/][^\\/]+\.json$/i.test(p))) out.push(path.relative(dir, p).split(path.sep).join('/'));   // talk/*.json = talking-face sheet layouts
       }
     };
     walk(dir);

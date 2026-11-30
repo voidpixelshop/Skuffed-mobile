@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { makeTextures } from '../systems/textures.js';
 import { attachSounds } from '../systems/sfx.js';
-import { SOUNDS, soundFiles, PLAYER_SPRITE, hasAsset, ASSET_BASE, panelMedia, walkFrames, zombieLooks, SURFACES, surfaceFile, PRIYA_SPRITE, framesOf, PICKUP_ART, pickupFile, portraitFile, MOVE_DIRS, PLAYER_MOVE } from '../data/assets.js';
+import { SOUNDS, soundFiles, PLAYER_SPRITE, hasAsset, ASSET_BASE, panelMedia, walkFrames, zombieLooks, SURFACES, surfaceFile, PRIYA_SPRITE, framesOf, PICKUP_ART, pickupFile, portraitFile, MOVE_DIRS, PLAYER_MOVE, talkFiles } from '../data/assets.js';
 import { CUTSCENES } from '../data/map1.js';
+import { registerTalkFrames } from '../systems/facebox.js';
+
+const SPEAKERS = ['ROOK', 'MAYA', 'PRIYA', 'VALE'];
 
 // Loads whatever real assets exist in public/assets, then bakes the code-drawn
 // fallbacks and opens the menu.
@@ -28,7 +31,11 @@ export default class BootScene extends Phaser.Scene {
     }
     framesOf(`${PRIYA_SPRITE.armed}idle_`).forEach((f, i) => this.load.image(`priya_armed_idle_${i}`, ASSET_BASE + f));
     for (const t of Object.keys(PICKUP_ART.width)) { const f = pickupFile(t); if (f) this.load.image('pkimg_' + t, f); }
-    for (const w of ['ROOK', 'MAYA', 'PRIYA', 'VALE']) { const f = portraitFile(w); if (f) this.load.image('face_' + w, f); }
+    for (const w of SPEAKERS) {
+      const f = portraitFile(w); if (f) this.load.image('face_' + w, f);
+      const tf = talkFiles(w);
+      if (tf) { this.load.json('talkmeta_' + w, tf.json); for (const [g, url] of Object.entries(tf.sheets)) this.load.image(`talk_${w}_${g}`, url); }
+    }
     for (const k of Object.keys(SURFACES)) { const f = surfaceFile(k); if (f) this.load.image('tex_' + k, f); }
     for (const looks of Object.values(zombieLooks())) for (const l of looks) for (const a of ['walk', 'die']) l[a].forEach((f, i) => this.load.image(`zs_${l.id}_${a}_${i}`, ASSET_BASE + f));
 
@@ -45,6 +52,7 @@ export default class BootScene extends Phaser.Scene {
 
   create() {
     makeTextures(this);
+    for (const w of SPEAKERS) registerTalkFrames(this, w);
     attachSounds(this.game);
     this.scene.start('Menu');
   }

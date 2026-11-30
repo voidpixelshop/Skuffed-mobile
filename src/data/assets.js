@@ -143,4 +143,11 @@ export const pickupFile = (type) => firstExisting(`pickups/${type}`, IMAGE_EXT);
 
 // Talking faces: portraits/<speaker>.png (rook, maya, priya, vale) shown in a box beside radio barks and
 // cutscene captions. Rendered by tools/blender/render_portrait.py. Missing ones fall back to a coloured initial.
+// Talking sheets (waist-up, lip sync, gestures): talk/<who>.json + talk/<who>_<gesture>.png from
+// tools/blender/render_talker.py. Used instead of the still portrait when present.
+export const talkFiles = (who) => {
+  const w = String(who).toLowerCase();
+  if (!hasAsset(`talk/${w}.json`)) return null;
+  return { json: ASSET_BASE + `talk/${w}.json`, sheets: Object.fromEntries(files.filter((f) => f.startsWith(`talk/${w}_`) && f.endsWith('.png') && !f.endsWith('_tmp.png')).map((f) => [f.slice(`talk/${w}_`.length, -4), ASSET_BASE + f])) };
+};
 export const portraitFile = (who) => firstExisting(`portraits/${String(who).toLowerCase()}`, IMAGE_EXT);

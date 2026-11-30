@@ -5,6 +5,7 @@ import { WEAPONS, SCATTER_KILLS } from '../systems/balance.js';
 import { initAudio, sfx } from '../systems/sfx.js';
 import { clamp, TAU } from '../systems/physics.js';
 import { makeFaceBox } from '../systems/facebox.js';
+import { speakTime } from '../systems/talk.js';
 
 const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const PORTRAIT = { MAYA: 0x5fd0ff, PRIYA: 0x7fe3d6, ROOK: 0x9fe36b, VALE: 0xff6b6b };
@@ -267,10 +268,10 @@ export default class HudScene extends Phaser.Scene {
     this.tBarkWho.setVisible(vis); this.tBarkText.setVisible(vis); this.tBarkInit.setVisible(false);
     if (!b) { this.face.hide(); return; }
     b.t += dt;
-    const life = Math.max(4.2, b.text.length / 22 + 1.6), a = clamp(Math.min(b.t * 5, (life - b.t) * 4), 0, 1);
+    const life = Math.max(4.2, speakTime(b.text) + 1.4), a = clamp(Math.min(b.t * 5, (life - b.t) * 4), 0, 1);
     if (b.t > life) { this.barkCur = null; this.face.hide(); return; }
-    const hasFace = this.textures.exists('face_' + b.who);
-    const fs = hasFace ? (W < 420 ? 72 : 88) : 0, gap = hasFace ? 8 : 0;   // the face box sits left of the chat box
+    const hasFace = this.face.has(b.who);
+    const fs = hasFace ? (W < 420 ? 96 : 120) : 0, gap = hasFace ? 8 : 0;   // the face box sits left of the chat box
     const bw = Math.min(470, W - 24 - fs - gap), bx = (W - bw - fs - gap) / 2 + fs + gap;
     const between = W - 2 * 175 >= 300;
     const col = PORTRAIT[b.who] || 0xffffff;
@@ -283,7 +284,7 @@ export default class HudScene extends Phaser.Scene {
     g.fillStyle(0x000000, 0.72 * a).fillRoundedRect(bx, by, bw, bh, 12);
     g.lineStyle(2, col, 0.8 * a).strokeRoundedRect(bx, by, bw, bh, 12);
     if (hasFace) {
-      this.face.draw(g, b.who, bx - gap - fs, by + bh - fs, fs, col, a, b.t, b.t < b.text.length / 30);
+      this.face.draw(g, b.who, bx - gap - fs, by + bh - fs, fs, col, a, b.t, b);
     } else {
       this.face.hide();
       g.fillStyle(col, a).fillCircle(bx + 34, by + bh / 2, 22);
