@@ -4,9 +4,12 @@ import { updateSave } from '../systems/save.js';
 import { initAudio, sfx, music } from '../systems/sfx.js';
 import { clamp } from '../systems/physics.js';
 import { panelMedia } from '../data/assets.js';
+import { makeFaceBox } from '../systems/facebox.js';
+
+const FACECOL = { MAYA: 0x5fd0ff, ROOK: 0x9fe36b, VALE: 0xff6b6b, PRIYA: 0x7fe3d6 };
 
 const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-const SPEAKER = { MARA: '#5fd0ff', ROOK: '#9fe36b', VALE: '#ff6b6b', PRIYA: '#7fe3d6' };
+const SPEAKER = { MAYA: '#5fd0ff', ROOK: '#9fe36b', VALE: '#ff6b6b', PRIYA: '#7fe3d6' };
 const CPS = 42; // caption typing speed, characters per second
 
 // Motion-comic player: still panels drawn in code, light motion, typed captions.
@@ -37,6 +40,7 @@ export default class CutsceneScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-SPACE', () => this.advance());
     this.input.keyboard.on('keydown-ENTER', () => this.advance());
     this.input.keyboard.on('keydown-ESC', () => this.finish());
+    this.face = makeFaceBox(this, 5.5);
     this.idx = -1;
     this.done = false;
     this.show(0);
@@ -128,8 +132,12 @@ export default class CutsceneScene extends Phaser.Scene {
     b.fillStyle(0x0b0e10).fillRect(0, artH, W, capH);
     b.lineStyle(2, 0x9fe36b, 0.5).lineBetween(0, artH, W, artH);
     const padX = Math.max(18, (W - 760) / 2);
-    this.tWho.setText(P.who ? P.who : 'CAPTION').setColor(SPEAKER[P.who] || '#ffd65a').setPosition(padX, artH + 16);
-    this.tBody.setText(P.text.slice(0, Math.floor(this.typed))).setWordWrapWidth(W - padX * 2).setPosition(padX, artH + 38)
+    const fs = Math.min(capH - 28, 120);
+    const hasFace = !!P.who && this.face.draw(b, P.who, padX, artH + 14, fs, FACECOL[P.who] || 0xffffff, 1, this.pt, this.typed < P.text.length);
+    if (!hasFace) this.face.hide();
+    const tx = hasFace ? padX + fs + 16 : padX;
+    this.tWho.setText(P.who ? P.who : 'CAPTION').setColor(SPEAKER[P.who] || '#ffd65a').setPosition(tx, artH + 16);
+    this.tBody.setText(P.text.slice(0, Math.floor(this.typed))).setWordWrapWidth(W - padX - tx).setPosition(tx, artH + 38)
       .setFontStyle(P.who ? 'normal' : 'italic');
     const doneTyping = this.typed >= P.text.length;
     this.tHint.setPosition(W - padX, H - 12).setAlpha(doneTyping ? 0.5 + 0.5 * Math.sin(this.pt * 5) : 0);

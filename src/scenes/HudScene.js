@@ -4,9 +4,10 @@ import { input, moveStick, STICK_R } from '../systems/input.js';
 import { WEAPONS, SCATTER_KILLS } from '../systems/balance.js';
 import { initAudio, sfx } from '../systems/sfx.js';
 import { clamp, TAU } from '../systems/physics.js';
+import { makeFaceBox } from '../systems/facebox.js';
 
 const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-const PORTRAIT = { MARA: 0x5fd0ff, PRIYA: 0x7fe3d6, ROOK: 0x9fe36b, VALE: 0xff6b6b };
+const PORTRAIT = { MAYA: 0x5fd0ff, PRIYA: 0x7fe3d6, ROOK: 0x9fe36b, VALE: 0xff6b6b };
 
 export default class HudScene extends Phaser.Scene {
   constructor() { super('Hud'); }
@@ -40,6 +41,7 @@ export default class HudScene extends Phaser.Scene {
     this.tBarkWho = this.txt(0, 0, 12, '#5fd0ff');
     this.tBarkText = this.txt(0, 0, 14, '#eef3ee', false);
     this.tBarkInit = this.txt(0, 0, 18, '#0b0e10').setOrigin(0.5);
+    this.face = makeFaceBox(this);
 
     this.bannerState = { t: 0, max: 1 };
     this.barkQueue = []; this.barkCur = null;
@@ -262,24 +264,33 @@ export default class HudScene extends Phaser.Scene {
     }
     const b = this.barkCur;
     const vis = !!b;
-    this.tBarkWho.setVisible(vis); this.tBarkText.setVisible(vis); this.tBarkInit.setVisible(vis);
-    if (!b) return;
+    this.tBarkWho.setVisible(vis); this.tBarkText.setVisible(vis); this.tBarkInit.setVisible(false);
+    if (!b) { this.face.hide(); return; }
     b.t += dt;
-    const life = 4.2, a = clamp(Math.min(b.t * 5, (life - b.t) * 4), 0, 1);
-    if (b.t > life) { this.barkCur = null; return; }
-    const bw = Math.min(470, W - 24), bx = (W - bw) / 2;
+    const life = Math.max(4.2, b.text.length / 22 + 1.6), a = clamp(Math.min(b.t * 5, (life - b.t) * 4), 0, 1);
+    if (b.t > life) { this.barkCur = null; this.face.hide(); return; }
+    const hasFace = this.textures.exists('face_' + b.who);
+    const fs = hasFace ? (W < 420 ? 72 : 88) : 0, gap = hasFace ? 8 : 0;   // the face box sits left of the chat box
+    const bw = Math.min(470, W - 24 - fs - gap), bx = (W - bw - fs - gap) / 2 + fs + gap;
     const between = W - 2 * 175 >= 300;
     const col = PORTRAIT[b.who] || 0xffffff;
-    this.tBarkText.setText(b.text).setWordWrapWidth(bw - 86).setAlpha(a);
-    const bh = Math.max(64, this.tBarkText.height + 36);
+    const pad = hasFace ? 16 : 68;
+    this.tBarkText.setText(b.text).setWordWrapWidth(bw - pad - 14).setAlpha(a);
+    const bh = Math.max(fs || 64, this.tBarkText.height + 36);
     let by = input.isTouch ? (between ? H - 108 : H - 330) : H - 130;
+    if (by + bh > H - 8) by = H - 8 - bh;
     if (this.hackTop !== null && by + bh > this.hackTop - 8) by = this.hackTop - 8 - bh; // keep clear of the uplink bar
     g.fillStyle(0x000000, 0.72 * a).fillRoundedRect(bx, by, bw, bh, 12);
     g.lineStyle(2, col, 0.8 * a).strokeRoundedRect(bx, by, bw, bh, 12);
-    g.fillStyle(col, a).fillCircle(bx + 34, by + bh / 2, 22);
-    this.tBarkInit.setText(b.who[0]).setPosition(bx + 34, by + bh / 2).setAlpha(a);
-    this.tBarkWho.setText(`${b.who} · RADIO`).setColor('#' + col.toString(16).padStart(6, '0')).setPosition(bx + 68, by + 10).setAlpha(a);
-    this.tBarkText.setPosition(bx + 68, by + 28);
+    if (hasFace) {
+      this.face.draw(g, b.who, bx - gap - fs, by + bh - fs, fs, col, a, b.t, b.t < b.text.length / 30);
+    } else {
+      this.face.hide();
+      g.fillStyle(col, a).fillCircle(bx + 34, by + bh / 2, 22);
+      this.tBarkInit.setVisible(true).setText(b.who[0]).setPosition(bx + 34, by + bh / 2).setAlpha(a);
+    }
+    this.tBarkWho.setText(`${b.who} · RADIO`).setColor('#' + col.toString(16).padStart(6, '0')).setPosition(bx + pad, by + 10).setAlpha(a);
+    this.tBarkText.setPosition(bx + pad, by + 28);
   }
 
   drawSticks(g, W, H) {

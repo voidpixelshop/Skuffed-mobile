@@ -1,6 +1,10 @@
 """Render a top-down walk cycle for Reanimated Death's player, one PNG per frame.
 
-    blender -b --python render_walk_frames.py -- <character.glb> <mixamo walk clip.glb> <gun.glb> <out dir> [frames=8] [ortho=1.497]
+    blender -b --python render_walk_frames.py -- <character.glb> <mixamo walk clip.glb> <gun.glb> <out dir> [frames=8] [ortho=1.497] [name=player_walk_]
+
+The clip may be .glb or a Mixamo .fbx (e.g. the Rifle 8-Way Locomotion Pack's 'walk left.fbx').
+Animation-only Mixamo FBX files keep their first animated pose as the rest pose, so set the environment
+variable REST_FBX to the pack's character file (Ch28_nonPBR.fbx, T-pose) to measure the clip against that.
 
 Each frame: retarget one pose of the Mixamo clip onto the Avaturn rig (rotations only, so the
 walk stays in place), put the gun in the hands (grip points from hybrid_engine weapons/*.json),
@@ -12,22 +16,34 @@ import bpy, sys, math, os
 from mathutils import Matrix, Vector, Quaternion
 
 STRIDE = {'UpLeg': 1.9, 'Leg': 1.3}   # leg swing multipliers (1 = as recorded)
+if os.environ.get('STRIDE'):   # e.g. STRIDE=1 for sideways steps, which the forward-tuned boost over-swings
+    STRIDE = {k: 1 + (v - 1) * float(os.environ['STRIDE']) for k, v in STRIDE.items()}
 argv = sys.argv[sys.argv.index("--") + 1:]
 CHAR, CLIP, GUN, OUT = argv[:4]
 N = int(argv[4]) if len(argv) > 4 else 8
 ORTHO = float(argv[5]) if len(argv) > 5 else 1.497
+NAME = argv[6] if len(argv) > 6 else 'player_walk_'
 SIZE = 512
 GRIP_R = Vector((0.0, 0.0619, 0.1063)); GRIP_L = Vector((0.0384, -0.2076, 0.1191))   # tommygun.json hands, glTF -> Blender axes
 
 
 def imp(p):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=p)
+    if p.lower().endswith('.fbx'): bpy.ops.import_scene.fbx(filepath=p, automatic_bone_orientation=False)
+    else: bpy.ops.import_scene.gltf(filepath=p)
     return [o for o in bpy.data.objects if o not in before]
 
 
 def rot(m):
     return m.to_quaternion()
+
+
+def rest_pose():
+    path = os.environ.get('REST_FBX')
+    if not path: return {}
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arm = next(o for o in imp(path) if o.type == 'ARMATURE')
+    return {b.name.split(':')[-1]: rot(arm.matrix_world @ b.matrix_local) for b in arm.data.bones}
 
 
 def frame_range():
@@ -51,11 +67,13 @@ def render_one(frame, out):
         order.append(b.name)
         for c in b.children: walk(c)
     walk(next(b for b in tgt.data.bones if b.parent is None))
+    sb_by = {b.name.split(':')[-1]: b for b in src.pose.bones}   # 'mixamorig:', 'mixamorig10:' ... all match
     for name in order:
-        sb = src.pose.bones.get('mixamorig:' + name)
+        sb = sb_by.get(name.split(':')[-1])
         if not sb: continue
         tb = tgt.pose.bones[name]
-        delta = rot(src.matrix_world @ sb.matrix) @ rot(src.matrix_world @ sb.bone.matrix_local).inverted()
+        rest = REST.get(sb.name.split(':')[-1]) or rot(src.matrix_world @ sb.bone.matrix_local)
+        delta = rot(src.matrix_world @ sb.matrix) @ rest.inverted()
         k = STRIDE.get(name.replace('Left', '').replace('Right', ''))
         if k:   # exaggerate the leg swing so the steps read from straight above
             parent_delta = rot(tgt.matrix_world @ tgt.pose.bones[name].parent.matrix) @ rot(tgt.matrix_world @ tgt.pose.bones[name].parent.bone.matrix_local).inverted()
@@ -125,7 +143,8 @@ def render_one(frame, out):
     print(f"[walk] frame {frame:.1f} -> {out}")
 
 
+REST = rest_pose()
 f0, f1 = frame_range()
 os.makedirs(OUT, exist_ok=True)
 for i in range(N):
-    render_one(f0 + (f1 - f0) * i / N, os.path.join(OUT, f"player_walk_{i + 1:02d}.png"))
+    render_one(f0 + (f1 - f0) * i / N, os.path.join(OUT, f"{NAME}{i + 1:02d}.png"))

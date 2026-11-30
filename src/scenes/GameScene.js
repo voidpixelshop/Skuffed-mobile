@@ -9,7 +9,11 @@ import { input, releaseAll } from '../systems/input.js';
 import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
 import { sfx, loop, stopAllLoops, music } from '../systems/sfx.js';
-import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET, ZOMBIE_SPRITE, zombieLooks, SURFACES, PRIYA_SPRITE, PICKUP_ART } from '../data/assets.js';
+import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET, ZOMBIE_SPRITE, zombieLooks, SURFACES, PRIYA_SPRITE, PICKUP_ART, MOVE_DIRS, PLAYER_MOVE } from '../data/assets.js';
+
+// which of the 8 move sets to play: where you step (moveAng) compared to where you face (aim), clockwise = right
+const moveDir = (moveAng, aim) => MOVE_DIRS[((Math.round(Phaser.Math.Angle.Wrap(moveAng - aim) / (Math.PI / 4)) % 8) + 8) % 8];
+const countFrames = (scene, key) => { let n = 0; while (scene.textures.exists(`${key}_${n}`)) n++; return n; };
 
 const SPEED = 265;
 const MAP_ID = 'map1';
@@ -32,6 +36,7 @@ export default class GameScene extends Phaser.Scene {
       hack: { progress: 0, started: false, done: false, spawnT: 0, doneT: 0 },
       kills: 0, scrap: 0, time: 0, scatterDropped: false, files: [], priya: 'hiding',
       revived: false, barked: {}, ended: false,
+      spareGun: false, followerArmed: false,   // a 'sidearm' pickup arms the follower (Map 2 on)
     };
     this.zombies = [];
     this.bullets = [];
@@ -55,10 +60,10 @@ export default class GameScene extends Phaser.Scene {
     this.pickups = [];
     for (const p of PICKUPS) this.addPickup(p.type, p.x, p.y);
     for (const f of STORY_FILES) this.addPickup('file', f.x, f.y, f);
-    this.priya = { x: PRIYA.x, y: PRIYA.y, r: 13, angle: Math.PI / 2, bestD: Infinity, stuckT: 0 };
+    this.priya = { x: PRIYA.x, y: PRIYA.y, r: 13, angle: Math.PI / 2, moveAng: Math.PI / 2, bestD: Infinity, stuckT: 0, fireCd: 0, flash: 0 };
     // Priya: rendered frames if public/assets/sprites/priya_*.png exist, else the drawn sprite
     const nFr = (a) => { let n = 0; while (this.textures.exists(`priya_${a}_${n}`)) n++; return n; };
-    this.priyaFrames = { idle: nFr('idle'), walk: nFr('walk') };
+    this.priyaFrames = { idle: nFr('idle'), walk: nFr('walk'), armedIdle: nFr('armed_idle'), armed: Object.fromEntries(MOVE_DIRS.map((d) => [d, nFr('armed_' + d)])) };
     this.priyaSpr = this.add.image(PRIYA.x, PRIYA.y, this.priyaFrames.idle ? 'priya_idle_0' : 'priya').setDepth(5).setRotation(Math.PI / 2);
     if (this.priyaFrames.idle) this.priyaSpr.setScale(PRIYA_SPRITE.worldSize / this.priyaSpr.frame.width);
     this.priyaStep = 0;
@@ -74,7 +79,10 @@ export default class GameScene extends Phaser.Scene {
     this.muzzleSide = this.hasRender ? (PLAYER_SPRITE.muzzleSide || 0) : 0;   // + = to the right of the facing line (the gun hand)
     this.walkKeys = [];
     if (this.hasRender) for (let i = 0; this.textures.exists(`player_walk_${i}`); i++) this.walkKeys.push(`player_walk_${i}`);
-    this.walkPhase = 0; this.moving = 0;
+    // 8-way move sets (only when every direction loaded)
+    this.moveFrames = Object.fromEntries(MOVE_DIRS.map((d) => [d, countFrames(this, 'player_move_' + d)]));
+    this.hasMoveSet = this.hasRender && MOVE_DIRS.every((d) => this.moveFrames[d] > 0);
+    this.walkPhase = 0; this.moving = 0; this.moveAng = 0; this.firing = false;
     this.stepT = 0; this.groanT = 3;
 
     // particles
@@ -264,12 +272,12 @@ export default class GameScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ entities
   addPickup(type, x, y, file = null) {
-    const tints = { keycard: 0x50ffff, health: 0xff5a5a, rapid: 0xffaa28, scatter: 0xc88cff, file: 0xffe08a };
-    const labels = { keycard: 'SECURITY KEYCARD', health: 'HEALTH PACK', rapid: 'RAPID FIRE', scatter: 'SCATTER SHOT', file: file ? file.kind : '' };
+    const tints = { keycard: 0x50ffff, health: 0xff5a5a, rapid: 0xffaa28, scatter: 0xc88cff, file: 0xffe08a, sidearm: 0x7fe3d6 };
+    const labels = { keycard: 'SECURITY KEYCARD', health: 'HEALTH PACK', rapid: 'RAPID FIRE', scatter: 'SCATTER SHOT', file: file ? file.kind : '', sidearm: 'SPARE GUN' };
     const p = { type, x, y, r: 22, taken: false, file };
     p.glow = this.add.image(x, y, 'glow').setTint(tints[type]).setBlendMode(Phaser.BlendModes.ADD).setDepth(3).setAlpha(0.8);
     const art = this.textures.exists('pkimg_' + type);
-    p.spr = this.add.image(x, y, art ? 'pkimg_' + type : 'pk_' + type).setDepth(3);
+    p.spr = this.add.image(x, y, art ? 'pkimg_' + type : (this.textures.exists('pk_' + type) ? 'pk_' + type : 'pk_scatter')).setDepth(3);
     if (art) p.spr.setScale(PICKUP_ART.width[type] / p.spr.frame.width);
     p.label = this.add.text(x, y + 34, labels[type], { fontFamily: 'system-ui,sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#' + tints[type].toString(16).padStart(6, '0') })
       .setOrigin(0.5).setDepth(3).setResolution(2);
@@ -363,6 +371,7 @@ export default class GameScene extends Phaser.Scene {
     collideCircle(p, this.solids); collideCircle(p, this.solids);
     // walk cycle: the phase runs with how hard you push the stick; a footstep every half cycle
     this.moving = ml > 0.2 ? Math.min(1, ml) : 0;
+    if (this.moving) this.moveAng = Math.atan2(my, mx);
     if (this.moving) {
       const before = this.walkPhase;
       this.walkPhase = (this.walkPhase + dt * this.moving / PLAYER_WALK.cycle) % 1;
@@ -379,6 +388,7 @@ export default class GameScene extends Phaser.Scene {
     } else if (ml > 0.1) p.angle = Math.atan2(my, mx);
     if (K.SPACE.isDown) firing = true;
     if (input.locked) firing = false;
+    this.firing = firing;
 
     p.fireCd -= dt; p.flash -= dt; p.inv -= dt;
     if (p.rapid > 0) p.rapid -= dt;
@@ -413,6 +423,7 @@ export default class GameScene extends Phaser.Scene {
 
   // where the rifle's muzzle is: [along the facing line, to its right] - lower and closer in while walking
   gunTip() {
+    if (this.hasRender && this.moving && this.hasMoveSet) return [PLAYER_MOVE.muzzle, PLAYER_MOVE.muzzleSide];
     if (this.hasRender && this.moving && this.walkKeys.length) return [PLAYER_WALK.muzzle, PLAYER_WALK.muzzleSide];
     return [this.muzzle, this.muzzleSide];
   }
@@ -528,6 +539,7 @@ export default class GameScene extends Phaser.Scene {
         this.priyaTag.setText('PRIYA').setColor('#7fe3d6');
         this.bark('priya', true);
         this.fx.cyan.explode(14, pr.x, pr.y); sfx('pickup');
+        if (G.spareGun) this.time.delayedCall(1200, () => this.armFollower());
       }
     } else if (G.priya === 'following') {
       const d = Math.hypot(p.x - pr.x, p.y - pr.y);
@@ -544,20 +556,57 @@ export default class GameScene extends Phaser.Scene {
         const tx = los || !w ? p.x : w.x, ty = los || !w ? p.y : w.y;
         const dx = tx - pr.x, dy = ty - pr.y, dd = Math.hypot(dx, dy) || 1, sp = d > 400 ? 340 : 250;
         pr.x += (dx / dd) * sp * dt; pr.y += (dy / dd) * sp * dt;
-        pr.angle = Math.atan2(dy, dx);
+        pr.moveAng = Math.atan2(dy, dx);
+        if (!G.followerArmed) pr.angle = pr.moveAng;
         collideCircle(pr, this.solids);
       }
+      if (G.followerArmed) this.followerShoot(dt, d);
     }
     const PF = this.priyaFrames, moved = Math.hypot(pr.x - (pr.lx ?? pr.x), pr.y - (pr.ly ?? pr.y));
     pr.lx = pr.x; pr.ly = pr.y;
-    if (PF.walk && moved > 0.5) {
+    const armedDir = G.followerArmed && moved > 0.5 ? moveDir(pr.moveAng, pr.angle) : null;
+    if (armedDir && PF.armed[armedDir]) {   // armed: 8-way steps while she aims with you
+      this.priyaStep = (this.priyaStep + Math.min(moved, 20) / PRIYA_SPRITE.stride) % 1;
+      this.priyaSpr.setTexture(`priya_armed_${armedDir}_${Math.floor(this.priyaStep * PF.armed[armedDir]) % PF.armed[armedDir]}`);
+    } else if (G.followerArmed && PF.armedIdle && moved <= 0.5) {
+      this.priyaSpr.setTexture('priya_armed_idle_0');
+    } else if (PF.walk && moved > 0.5) {
       this.priyaStep = (this.priyaStep + Math.min(moved, 20) / PRIYA_SPRITE.stride) % 1;
       this.priyaSpr.setTexture(`priya_walk_${Math.floor(this.priyaStep * PF.walk) % PF.walk}`);
     } else if (PF.idle) this.priyaSpr.setTexture(`priya_idle_${Math.floor(this.elapsed * PRIYA_SPRITE.idleFps) % PF.idle}`);
+    if (PF.idle) this.priyaSpr.setScale(PRIYA_SPRITE.worldSize / this.priyaSpr.frame.width);   // armed frames are 512 px, the rest 384
     this.priyaSpr.setPosition(pr.x, pr.y).setRotation(pr.angle);
     this.priyaTag.setPosition(pr.x, pr.y - 30);
     if (G.priya === 'hiding') this.priyaTag.setAlpha(0.6 + 0.4 * Math.sin(this.elapsed * 6));
     else this.priyaTag.setAlpha(0.8);
+  }
+
+  // hand the spare gun to the follower: from now on she shoots wherever you shoot
+  armFollower() {
+    const G = this.G;
+    if (G.followerArmed) return;
+    G.followerArmed = true; G.spareGun = false;
+    this.priyaTag.setText('PRIYA ▸ ARMED');
+    this.fx.cyan.explode(18, this.priya.x, this.priya.y); sfx('weapon_pickup');
+    this.banner('PRIYA IS ARMED', 'She fires the same way you do', 3);
+    this.bark('priyaArmed');
+  }
+
+  // armed follower: while you fire she turns to your aim and fires that way from where she stands
+  followerShoot(dt, distToPlayer) {
+    const pr = this.priya, p = this.p, wp = WEAPONS.follower;
+    pr.fireCd -= dt; pr.flash -= dt;
+    if (this.firing) pr.angle = p.angle;
+    else if (Math.hypot(pr.x - (pr.lx ?? pr.x), pr.y - (pr.ly ?? pr.y)) > 0.5) pr.angle = pr.moveAng;
+    if (!this.firing || pr.fireCd > 0 || distToPlayer > 700) return;
+    pr.fireCd = wp.cd * rand(0.9, 1.15);
+    const ca = Math.cos(pr.angle), sa = Math.sin(pr.angle), mu = PRIYA_SPRITE.muzzle, ms = PRIYA_SPRITE.muzzleSide;
+    const gx = pr.x + ca * mu - sa * ms, gy = pr.y + sa * mu + ca * ms;
+    if (pointBlocksBullet(gx, gy, this.solids)) return;   // muzzle inside a wall
+    const a = pr.angle + rand(-wp.spread, wp.spread), sp = wp.speed * rand(0.92, 1.05);
+    this.bullets.push({ x: gx, y: gy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: wp.life, dmg: wp.dmg, kb: wp.kb, rapid: false, pellet: false, ally: true });
+    pr.flash = 0.05;
+    sfx('pistol', 0.6);
   }
 
   checkMainCleared() {
@@ -580,7 +629,7 @@ export default class GameScene extends Phaser.Scene {
       if (Math.hypot(k.x - p.x, k.y - p.y) >= k.r + p.r) continue;
       if (k.type === 'health' && p.hp >= p.maxHp) continue;
       this.removePickup(k); sfx({ keycard: 'keycard', scatter: 'weapon_pickup', rapid: 'powerup', health: 'powerup' }[k.type] || 'pickup');
-      const fxKey = { keycard: 'cyan', health: 'red', scatter: 'purple', file: 'spark', rapid: 'spark' }[k.type];
+      const fxKey = { keycard: 'cyan', health: 'red', scatter: 'purple', file: 'spark', rapid: 'spark', sidearm: 'cyan' }[k.type];
       this.fx[fxKey].explode(22, k.x, k.y);
       if (k.type === 'keycard') {
         this.G.keycard = true;
@@ -599,6 +648,9 @@ export default class GameScene extends Phaser.Scene {
         p.weapon = 'scatter'; p.fireCd = 0;
         this.banner('SCATTER SHOT', 'Fires 6 pellets in a wide cone. Get close: short range, huge damage', 4);
         this.bark('scatter');
+      } else if (k.type === 'sidearm') {
+        if (this.G.priya === 'following') this.armFollower();
+        else { this.G.spareGun = true; this.banner('SPARE GUN', 'Find a survivor to hand it to', 3); }
       } else if (k.type === 'file') {
         this.G.files.push(k.file.id);
         this.openFile(k.file);
@@ -688,7 +740,10 @@ export default class GameScene extends Phaser.Scene {
 
   render(dt) {
     const p = this.p, G = this.G, t = this.elapsed;
-    if (this.hasRender && this.walkKeys.length) this.playerSpr.setTexture(this.moving ? this.walkKeys[Math.floor(this.walkPhase * this.walkKeys.length) % this.walkKeys.length] : 'player_render');
+    if (this.hasRender && this.moving && this.hasMoveSet) {   // strafe / backpedal: pick the set for where you step vs where you aim
+      const d = moveDir(this.moveAng, p.angle), n = this.moveFrames[d];
+      this.playerSpr.setTexture(`player_move_${d}_${Math.floor(this.walkPhase * n) % n}`);
+    } else if (this.hasRender && this.walkKeys.length) this.playerSpr.setTexture(this.moving ? this.walkKeys[Math.floor(this.walkPhase * this.walkKeys.length) % this.walkKeys.length] : 'player_render');
     if (this.hasRender) this.playerSpr.setTint(p.rapid > 0 ? 0xffc080 : 0xffffff).setRotation(p.angle + this.facingOffset);
     else this.playerSpr.setTexture(p.rapid > 0 ? 'player_rapid' : 'player').setRotation(p.angle);
     this.playerSpr.setPosition(p.x, p.y).setAlpha(p.inv > 0 && Math.floor(t * 30) % 2 ? 0.45 : 1);
@@ -750,6 +805,11 @@ export default class GameScene extends Phaser.Scene {
     if (p.flash > 0) {
       const ca = Math.cos(p.angle), sa = Math.sin(p.angle), [mu, ms] = this.gunTip(), side = this.hasRender ? ms : 5, mx = p.x + ca * (mu + 10) - sa * side, my = p.y + sa * (mu + 10) + ca * side;
       f.fillStyle(0xfff2a8).fillCircle(mx, my, p.weapon === 'scatter' ? 9 : 6);
+    }
+    const pr = this.priya;
+    if (pr.flash > 0) {   // the armed follower's muzzle flash
+      const ca = Math.cos(pr.angle), sa = Math.sin(pr.angle), mu = PRIYA_SPRITE.muzzle + 10, ms = PRIYA_SPRITE.muzzleSide;
+      f.fillStyle(0xbff7ef).fillCircle(pr.x + ca * mu - sa * ms, pr.y + sa * mu + ca * ms, 5);
     }
     for (const z of this.zombies) if (z.type === 'brute' && z.hp < z.maxHp && z.spawnT <= 0) {
       f.fillStyle(0x000000, 0.6).fillRect(z.x - 20, z.y - z.r - 12, 40, 5);

@@ -95,17 +95,18 @@ export const STORY_FILES = [
     body: '"Phase 3 is live. If the Hub terminal comes online, wipe it.\n\nNobody leaves this building until the numbers are in."' },
 ];
 
-// Mara's radio lines (and Priya's). `who` picks the portrait.
+// Maya's radio lines (and Priya's). `who` picks the portrait.
 export const BARKS = {
-  start:      { who: 'MARA',  text: "Clear the floor. The door locks won't release while they're moving." },
-  scatter:    { who: 'MARA',  text: 'Facilities kept that for rodent control. Get close and let it spread.' },
-  cleared:    { who: 'MARA',  text: 'Doors are open. Someone badged into the Server Room an hour ago and never left.' },
+  start:      { who: 'MAYA',  text: "Clear the floor. The door locks won't release while they're moving." },
+  scatter:    { who: 'MAYA',  text: 'Facilities kept that for rodent control. Get close and let it spread.' },
+  cleared:    { who: 'MAYA',  text: 'Doors are open. Someone badged into the Server Room an hour ago and never left.' },
   priya:      { who: 'PRIYA', text: "The keycard's in the rack aisle. Please, get me out of here. I'll follow you." },
-  keycard:    { who: 'MARA',  text: "Clearance level 4. That's your way into the Hub, west side." },
-  hack:       { who: 'MARA',  text: 'The uplink is loud and every one of them can hear it. Hold that zone.' },
+  keycard:    { who: 'MAYA',  text: "Clearance level 4. That's your way into the Hub, west side." },
+  hack:       { who: 'MAYA',  text: 'The uplink is loud and every one of them can hear it. Hold that zone.' },
   hackPriya:  { who: 'PRIYA', text: 'Let me patch in. I can speed that uplink up.' },
-  lowhp:      { who: 'MARA',  text: "Rook, you're bleeding out. There's a med kit in the breakroom." },
-  file:       { who: 'MARA',  text: "Hang on to that. Anything Vale wrote down, I want to read." },
+  priyaArmed: { who: 'PRIYA', text: "I've never fired one of these. Aim where you want them and I'll shoot there too." },
+  lowhp:      { who: 'MAYA',  text: "Rook, you're bleeding out. There's a med kit in the breakroom." },
+  file:       { who: 'MAYA',  text: "Hang on to that. Anything Vale wrote down, I want to read." },
 };
 
 // Comic-panel cutscenes. `art` names a drawing in CutsceneScene.
@@ -114,9 +115,9 @@ export const CUTSCENES = {
     name: 'Overtime',
     panels: [
       { art: 'tower',   who: '',      text: 'Vale Dynamics HQ. 2:14 AM. Quarterly results are due at nine.' },
-      { art: 'desk',    who: 'MARA',  text: 'Rook, lockdown just hit every floor. You seeing this?' },
+      { art: 'desk',    who: 'MAYA',  text: 'Rook, lockdown just hit every floor. You seeing this?' },
       { art: 'monitor', who: 'ROOK',  text: 'They clocked out hours ago.' },
-      { art: 'badge',   who: 'MARA',  text: 'Get to the Security Hub. That terminal can open the building.' },
+      { art: 'badge',   who: 'MAYA',  text: 'Get to the Security Hub. That terminal can open the building.' },
       { art: 'title',   who: '',      text: 'MAP 1: THE CORPORATE OFFICE' },
     ],
   },
@@ -125,7 +126,7 @@ export const CUTSCENES = {
     panels: [
       { art: 'terminal', who: '',     text: 'PROJECT LAZARUS. PHASE 3: WORKFORCE CONTINUITY.' },
       { art: 'vale',     who: 'VALE', text: 'Death is only a gap in productivity. We closed it.' },
-      { art: 'city',     who: 'MARA', text: "This isn't a leak, Rook. It's a rollout." },
+      { art: 'city',     who: 'MAYA', text: "This isn't a leak, Rook. It's a rollout." },
       { art: 'stairs',   who: 'ROOK', text: 'Next stop, the garage.' },
     ],
   },

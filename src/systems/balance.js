@@ -1,6 +1,8 @@
 // Numbers from the design plan (Formulas section).
 export const WEAPONS = {
   pistol:  { name: 'PISTOL',       cd: 0.30, pellets: 1, spread: 0.03, speed: 950, life: 0.75, dmg: 1.5, kb: 6 },
+  // the follower's gun (a 'sidearm' pickup in a map hands it over): she fires where you fire
+  follower: { name: 'SIDEARM',    cd: 0.42, pellets: 1, spread: 0.07, speed: 900, life: 0.7,  dmg: 1,   kb: 4 },
   scatter: { name: 'SCATTER SHOT', cd: 0.55, pellets: 6, spread: 0.30, speed: 820, life: 0.38, dmg: 1,   kb: 10 },
 };
 export const SCATTER_KILLS = 5;

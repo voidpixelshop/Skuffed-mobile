@@ -40,3 +40,13 @@ sprites/priya_idle_01-04 = characters/blue.glb + idles/nervously_look_around.glb
 pickups/scatter.png = weapons/shotgun.glb side view, tools/blender/render_prop.py.
 textures/*.jpg = hd/*_color.jpg scaled to 512: floor_main carpet (greyed), floor_north metal_plate, floor_east kitchen_tiles,
   floor_west garage_floor, wall plaster_painted, desk wood_floor, table laminate, counter marble, pillar concrete_wall.
+
+## Faces, 8-way strafe, armed follower (2026-11-30)
+portraits/rook|maya|vale|priya.png = Jonah's new Avaturn models (Downloads/Rook.glb, Maya.glb, MrVale.glb, Priya.glb),
+  front head-and-shoulders, tools/blender/render_portrait.py (256 px). Shown in the talking-face box (radio barks + cutscene captions).
+sprites/player_move_<fwd|fwd_r|right|back_r|back|back_l|left|fwd_l>_01-08.png = me.glb + tommygun on the Mixamo
+  "Rifle 8-Way Locomotion Pack" (Downloads zip) 'walk *' clips, converted with hybrid_engine/tools/convert_animations.py
+  (raw pack FBX retarget bent the body), render_walk_frames.py ortho 1.497; STRIDE=0 sideways / 0.5 diagonals / 1 fwd+back.
+sprites/priya_idle_01-04, priya_walk_01-08 re-rendered from Priya.glb (same clips as before);
+  priya_armed_idle_01-02 (shooter/rifle_aiming_idle) and priya_armed_<dir>_01-06 (same 8 walk clips) with the tommygun.
+pickups/sidearm.png = weapons/tommygun.glb side view (render_prop.py).

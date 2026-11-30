@@ -64,6 +64,11 @@ export const PLAYER_SPRITE = { file: 'sprites/player.png', worldSize: 104, facin
 // Walk cycle: sprites/player_walk_01.png, _02 ... (same size and framing as player.png), played while moving.
 //   cycle: seconds for one full cycle (two steps) at full stick; footsteps land every half cycle
 export const PLAYER_WALK = { prefix: 'sprites/player_walk_', cycle: 0.68, muzzle: 45, muzzleSide: 20 };
+// 8-way movement while aiming: sprites/player_move_<dir>_NN.png, <dir> = where you step compared to where you aim
+// (fwd, fwd_r, right, back_r, back, back_l, left, fwd_l). Rifle 8-Way Locomotion Pack 'walk *' clips on me.glb,
+// tools/blender/render_walk_frames.py. Used instead of player_walk_ when present.
+export const MOVE_DIRS = ['fwd', 'fwd_r', 'right', 'back_r', 'back', 'back_l', 'left', 'fwd_l'];
+export const PLAYER_MOVE = { prefix: 'sprites/player_move_', muzzle: 38, muzzleSide: 14 };
 export const walkFrames = () => files.filter((f) => f.startsWith(PLAYER_WALK.prefix) && /\.(png|webp)$/.test(f)).sort();
 // Zombies: sprites/zombie/<type>_<look>_<walk|die>_NN.png, e.g. walker_1_walk_01.png, brute_1_die_06.png.
 // Several looks per type are picked at random. Rendered facing right by tools/blender/render_zombie_frames.py
@@ -127,10 +132,15 @@ export function panelMedia(script, n) {
 
 // Priya: sprites/priya_idle_NN.png (while hiding / standing) and sprites/priya_walk_NN.png (following you),
 // rendered facing right at the player's scale (ortho 1.497) by tools/blender/render_zombie_frames.py.
-export const PRIYA_SPRITE = { idle: 'sprites/priya_idle_', walk: 'sprites/priya_walk_', worldSize: 104, idleFps: 2, stride: 150 };
-export const framesOf = (prefix) => files.filter((f) => f.startsWith(prefix) && /\.(png|webp)$/.test(f)).sort();
+// Armed follower (after you hand her a spare gun): sprites/priya_armed_idle_NN.png and priya_armed_<dir>_NN.png (same 8 dirs).
+export const PRIYA_SPRITE = { idle: 'sprites/priya_idle_', walk: 'sprites/priya_walk_', armed: 'sprites/priya_armed_', worldSize: 104, idleFps: 2, stride: 150, muzzle: 38, muzzleSide: 14 };
+export const framesOf = (prefix) => files.filter((f) => f.startsWith(prefix) && /^\d+\.(png|webp)$/.test(f.slice(prefix.length))).sort();
 
 // Pickup pictures: pickups/<type>.png|webp (keycard, health, rapid, scatter, file) replace the drawn icons.
 // `width` is how wide it is drawn in world px (height follows the picture).
-export const PICKUP_ART = { width: { scatter: 70, keycard: 44, health: 44, rapid: 44, file: 44 } };
+export const PICKUP_ART = { width: { scatter: 70, sidearm: 70, keycard: 44, health: 44, rapid: 44, file: 44 } };
 export const pickupFile = (type) => firstExisting(`pickups/${type}`, IMAGE_EXT);
+
+// Talking faces: portraits/<speaker>.png (rook, maya, priya, vale) shown in a box beside radio barks and
+// cutscene captions. Rendered by tools/blender/render_portrait.py. Missing ones fall back to a coloured initial.
+export const portraitFile = (who) => firstExisting(`portraits/${String(who).toLowerCase()}`, IMAGE_EXT);
