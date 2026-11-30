@@ -1,12 +1,12 @@
 """Render a top-down walk cycle for Reanimated Death's player, one PNG per frame.
 
-    blender -b --python render_walk_frames.py -- <character.glb> <mixamo walk clip.glb> <gun.glb> <out dir> [frames=8] [ortho=2.469]
+    blender -b --python render_walk_frames.py -- <character.glb> <mixamo walk clip.glb> <gun.glb> <out dir> [frames=8] [ortho=1.497]
 
 Each frame: retarget one pose of the Mixamo clip onto the Avaturn rig (rotations only, so the
 walk stays in place), put the gun in the hands (grip points from hybrid_engine weapons/*.json),
 turn the body so the barrel faces image-right, centre the head/shoulders, and render with a
 fixed orthographic camera. Keep `ortho` equal to the standing sprite's so both are the same size
-(player.png was rendered at 2.469). Writes <out dir>/player_walk_01.png ... _NN.png.
+(1.497 matches player.png; checked by rendering the aim pose through this script). Writes <out dir>/player_walk_01.png ... _NN.png.
 """
 import bpy, sys, math, os
 from mathutils import Matrix, Vector, Quaternion
@@ -15,7 +15,7 @@ STRIDE = {'UpLeg': 1.9, 'Leg': 1.3}   # leg swing multipliers (1 = as recorded)
 argv = sys.argv[sys.argv.index("--") + 1:]
 CHAR, CLIP, GUN, OUT = argv[:4]
 N = int(argv[4]) if len(argv) > 4 else 8
-ORTHO = float(argv[5]) if len(argv) > 5 else 2.469
+ORTHO = float(argv[5]) if len(argv) > 5 else 1.497
 SIZE = 512
 GRIP_R = Vector((0.0, 0.0619, 0.1063)); GRIP_L = Vector((0.0384, -0.2076, 0.1191))   # tommygun.json hands, glTF -> Blender axes
 
