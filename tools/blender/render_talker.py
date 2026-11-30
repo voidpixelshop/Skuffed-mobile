@@ -1,6 +1,6 @@
 """Render a waist-up talking portrait sheet set for one Avaturn character (the talking-face box).
 
-    blender -b --python render_talker.py -- <character.glb> <out prefix> <name=clip.glb,...> [frames=8] [size=160]
+    blender -b --python render_talker.py -- <character.glb> <out prefix> <name=clip.glb[|turn=..|zoom=..|win=a:b],...> [frames=8] [size=160] [framing clip]
 
 For every gesture clip it samples `frames` poses (bones matched by name, rotations only so the
 character stays in place). Each pose is rendered once with the mouth at rest, then again with each
@@ -22,7 +22,16 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 CHAR, PREFIX, SPEC = argv[:3]
 N = int(argv[3]) if len(argv) > 3 else 8
 S = int(argv[4]) if len(argv) > 4 else 160
-GESTURES = [tuple(x.split('=', 1)) for x in SPEC.split(',')]
+# each entry: name=clip.glb, optionally followed by |turn=<deg>|zoom=<x>|win=<start s>:<end s>
+#   turn: body angle to the camera (default 14; a point reads across the frame at ~45, not aimed at the viewer)
+#   zoom: frame height as a multiple of waist-to-head (default 1.12; wider so an outstretched arm fits)
+#   win:  which part of the clip to loop (default: the first MAX_SECONDS)
+def parse(x):
+    head, *opts = x.split('|')
+    name, clip = head.split('=', 1)
+    o = dict(kv.split('=', 1) for kv in opts)
+    return name, clip, float(o.get('turn', 14)), float(o.get('zoom', 1.12)), o.get('win')
+GESTURES = [parse(x) for x in SPEC.split(',')]
 SHAPES = {   # shape -> shape keys set to 1 (everything else 0)
     'open': ['viseme_aa'], 'wide': ['viseme_E'], 'round': ['viseme_O'], 'teeth': ['viseme_SS'],
     'press': ['viseme_PP'], 'blink': ['eyeBlinkLeft', 'eyeBlinkRight', 'eyesClosed'],
@@ -92,7 +101,7 @@ def set_shape(names):
             kb.value = 1.0 if kb.name in names else 0.0
 
 
-def setup(frame_spec):
+def setup(frame_spec, turn_deg=14):
     sc = bpy.context.scene
     engines = {e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
     sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
@@ -107,7 +116,7 @@ def setup(frame_spec):
     centre, height = frame_spec
     cd = bpy.data.cameras.new("Cam"); cd.lens = 50; cd.clip_start = 0.05
     cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam)
-    turn = math.radians(14)
+    turn = math.radians(turn_deg)
     d = Vector((math.sin(turn), -math.cos(turn), 0.03)).normalized()
     dist = (height / 2) / math.tan(cd.angle / 2)
     cam.location = centre + d * dist
@@ -138,23 +147,28 @@ def write_png(arr, path):
 
 
 # fixed framing from the first frame of the first gesture: waist to just above the head
-f0, f1 = clip_range(GESTURES[0][1])
-t = pose(GESTURES[0][1], f0)
+REF = argv[5] if len(argv) > 5 else GESTURES[0][1]   # clip whose first frame sets the framing (pass the idle clip to match earlier sheets)
+f0, f1 = clip_range(REF)
+t = pose(REF, f0)
 head, hips = wpos(t, 'Head'), wpos(t, 'Hips')
 top = head.z + 0.22
 waist = hips.z + 0.02
-FRAME = (Vector((head.x, head.y, (top + waist) / 2)), (top - waist) * 1.12)
+CENTRE, SPAN = Vector((head.x, head.y, (top + waist) / 2)), top - waist
 
 meta = {'size': S, 'gestures': {}}
+if os.path.exists(PREFIX + '.json'):   # re-rendering some gestures keeps the others
+    meta = json.load(open(PREFIX + '.json')); meta['size'] = S
 os.makedirs(os.path.dirname(PREFIX) or '.', exist_ok=True)
-for gname, clip in GESTURES:
+for gname, clip, turn, zoom, win in GESTURES:
+    frame = (CENTRE + Vector((0, 0, SPAN * (zoom - 1.12) * 0.25)), SPAN * zoom)
     f0, f1 = clip_range(clip)
     fps = bpy.context.scene.render.fps
-    f1 = min(f1, f0 + MAX_SECONDS * fps)   # long clips: loop their first few seconds so the gesture reads
+    if win: a, b = map(float, win.split(':')); f0, f1 = f0 + a * fps, min(f1, f0 + b * fps)
+    else: f1 = min(f1, f0 + MAX_SECONDS * fps)   # long clips: loop their first few seconds so the gesture reads
     bases, patches = [], {s: [] for s in SHAPES}
     for i in range(N):
         fr = f0 + (f1 - f0) * i / N
-        pose(clip, fr); setup(FRAME)
+        pose(clip, fr); setup(frame, turn)
         set_shape([]); base = shot(); bases.append(base)
         for sname, keys in SHAPES.items():
             set_shape(keys); v = shot()
