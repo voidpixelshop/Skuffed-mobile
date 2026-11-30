@@ -65,6 +65,45 @@ export const PLAYER_SPRITE = { file: 'sprites/player.png', worldSize: 104, facin
 //   cycle: seconds for one full cycle (two steps) at full stick; footsteps land every half cycle
 export const PLAYER_WALK = { prefix: 'sprites/player_walk_', cycle: 0.68, muzzle: 45, muzzleSide: 20 };
 export const walkFrames = () => files.filter((f) => f.startsWith(PLAYER_WALK.prefix) && /\.(png|webp)$/.test(f)).sort();
+// Zombies: sprites/zombie/<type>_<look>_<walk|die>_NN.png, e.g. walker_1_walk_01.png, brute_1_die_06.png.
+// Several looks per type are picked at random. Rendered facing right by tools/blender/render_zombie_frames.py
+// at ortho 2.4 (= 2.4/1.497 of the player's 104 world px). `scale` makes a type bigger than a person;
+// `stride` is world px travelled per walk loop (sets how fast the legs move at a zombie's speed).
+export const ZOMBIE_SPRITE = {
+  dir: 'sprites/zombie/', worldSize: 104 * 2.4 / 1.497, dieTime: 0.55, corpseTime: 6, fadeTime: 1.2,
+  types: { walker: { scale: 1, stride: 95 }, runner: { scale: 1, stride: 140 }, brute: { scale: 1.3, stride: 95 } },
+};
+// { walker: [ { id: 'walker_1', walk: [files], die: [files] }, ... ], ... } for every look on disk
+export function zombieLooks() {
+  const out = {};
+  const re = new RegExp(`^${ZOMBIE_SPRITE.dir}(\\w+?)_(\\d+)_(walk|die)_\\d+\\.(png|webp)$`);
+  for (const f of [...files].sort()) {
+    const m = f.match(re);
+    if (!m) continue;
+    const id = `${m[1]}_${m[2]}`;
+    const list = (out[m[1]] ||= []);
+    let look = list.find((l) => l.id === id);
+    if (!look) list.push((look = { id, walk: [], die: [] }));
+    look[m[3]].push(f);
+  }
+  for (const t in out) out[t] = out[t].filter((l) => l.walk.length);
+  return out;
+}
+// Surfaces: textures/<name>.jpg|png|webp tiled over a room's floor (floor_<room key>) or a furniture type
+// (wall, desk, table, counter, pillar). Missing files fall back to the drawn flat colours.
+//   scale: texture px -> world px (0.5 = a 512 px texture repeats every 256 world px); tint: darkens for the mood
+export const SURFACES = {
+  floor_main:  { scale: 0.5,  tint: 0x9aa6b8 },   // carpet (greyed, tinted office blue)
+  floor_north: { scale: 0.3,  tint: 0x8a96a8 },   // steel plate
+  floor_east:  { scale: 0.4,  tint: 0xb8aea0 },   // checker tiles
+  floor_west:  { scale: 0.5,  tint: 0x9aa0a0 },   // concrete
+  wall:        { scale: 0.25, tint: 0x9aa0a8 },
+  desk:        { scale: 0.25, tint: 0xc8b8a8 },
+  table:       { scale: 0.3,  tint: 0xd0d0d0 },
+  counter:     { scale: 0.3,  tint: 0xb8b8b8 },
+  pillar:      { scale: 0.25, tint: 0xa0a0a0 },
+};
+export const surfaceFile = (name) => firstExisting(`textures/${name}`, IMAGE_EXT);
 export const FACING_OFFSET = { right: 0, down: -Math.PI / 2, up: Math.PI / 2, left: Math.PI };
 
 export function firstExisting(base, exts) {
@@ -85,3 +124,13 @@ export function panelMedia(script, n) {
     voice: firstExisting(`voice/${id}`, AUDIO_EXT),
   };
 }
+
+// Priya: sprites/priya_idle_NN.png (while hiding / standing) and sprites/priya_walk_NN.png (following you),
+// rendered facing right at the player's scale (ortho 1.497) by tools/blender/render_zombie_frames.py.
+export const PRIYA_SPRITE = { idle: 'sprites/priya_idle_', walk: 'sprites/priya_walk_', worldSize: 104, idleFps: 2, stride: 150 };
+export const framesOf = (prefix) => files.filter((f) => f.startsWith(prefix) && /\.(png|webp)$/.test(f)).sort();
+
+// Pickup pictures: pickups/<type>.png|webp (keycard, health, rapid, scatter, file) replace the drawn icons.
+// `width` is how wide it is drawn in world px (height follows the picture).
+export const PICKUP_ART = { width: { scatter: 70, keycard: 44, health: 44, rapid: 44, file: 44 } };
+export const pickupFile = (type) => firstExisting(`pickups/${type}`, IMAGE_EXT);

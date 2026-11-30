@@ -28,3 +28,15 @@ The original groans (14-18 s), hit_flesh (18 s) and z_death (8 s) kept playing a
 die_1-3 = z_death 1.23-2.55 / 0.34-0.96 / 5.63-7.23 s, hit_1 = hit_flesh 0-0.7 s, brute_die = z_death_slow 0-2.4 s.
 sprites/player_walk_01-08.png: shooter/walking.glb on me.glb with the tommygun, leg swing x1.9 (thighs) / x1.3 (shins) so steps
 show from above; tools/blender/render_walk_frames.py, ortho 1.497, which matches player.png's scale (render_topdown.py picks its own zoom; its printed 2.469 was not the real one).
+
+## Zombies, Priya, pickups, surfaces (2026-11-29)
+All from hybrid_engine/assets (no downloads).
+sprites/zombie/<type>_<look>_<walk|die>_NN.png: tools/blender/render_zombie_frames.py at ortho 2.4, 384 px.
+  walker_1 = characters/zombies/normal.glb, walker_2 = crawler.glb (both animations/zombie/walk.glb, 8 frames),
+  runner_1 = goofy.glb + zombie/run.glb (6), brute_1 = police.glb + zombie/walk.glb (8, drawn 1.3x);
+  every look dies with zombie/death.glb (6 frames, `hold` so it falls away from where it stood).
+sprites/priya_idle_01-04 = characters/blue.glb + idles/nervously_look_around.glb, priya_walk_01-08 = locomotion/running.glb,
+  ortho 1.497 (player scale).
+pickups/scatter.png = weapons/shotgun.glb side view, tools/blender/render_prop.py.
+textures/*.jpg = hd/*_color.jpg scaled to 512: floor_main carpet (greyed), floor_north metal_plate, floor_east kitchen_tiles,
+  floor_west garage_floor, wall plaster_painted, desk wood_floor, table laminate, counter marble, pillar concrete_wall.

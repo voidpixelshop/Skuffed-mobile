@@ -9,7 +9,7 @@ import { input, releaseAll } from '../systems/input.js';
 import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
 import { sfx, loop, stopAllLoops, music } from '../systems/sfx.js';
-import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET } from '../data/assets.js';
+import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET, ZOMBIE_SPRITE, zombieLooks, SURFACES, PRIYA_SPRITE, PICKUP_ART } from '../data/assets.js';
 
 const SPEED = 265;
 const MAP_ID = 'map1';
@@ -46,12 +46,22 @@ export default class GameScene extends Phaser.Scene {
     this.makeDoorSigns();
     this.makeFogLabels();
 
+    // rendered zombie looks (only those whose frames loaded); corpses left after a death fall
+    this.zLooks = {};
+    for (const [type, looks] of Object.entries(zombieLooks())) this.zLooks[type] = looks.filter((l) => this.textures.exists(`zs_${l.id}_walk_0`));
+    this.corpses = [];
+
     // pickups, story files, Priya
     this.pickups = [];
     for (const p of PICKUPS) this.addPickup(p.type, p.x, p.y);
     for (const f of STORY_FILES) this.addPickup('file', f.x, f.y, f);
     this.priya = { x: PRIYA.x, y: PRIYA.y, r: 13, angle: Math.PI / 2, bestD: Infinity, stuckT: 0 };
-    this.priyaSpr = this.add.image(PRIYA.x, PRIYA.y, 'priya').setDepth(5).setRotation(Math.PI / 2);
+    // Priya: rendered frames if public/assets/sprites/priya_*.png exist, else the drawn sprite
+    const nFr = (a) => { let n = 0; while (this.textures.exists(`priya_${a}_${n}`)) n++; return n; };
+    this.priyaFrames = { idle: nFr('idle'), walk: nFr('walk') };
+    this.priyaSpr = this.add.image(PRIYA.x, PRIYA.y, this.priyaFrames.idle ? 'priya_idle_0' : 'priya').setDepth(5).setRotation(Math.PI / 2);
+    if (this.priyaFrames.idle) this.priyaSpr.setScale(PRIYA_SPRITE.worldSize / this.priyaSpr.frame.width);
+    this.priyaStep = 0;
     this.priyaTag = this.add.text(PRIYA.x, PRIYA.y - 34, 'HELP!', { fontFamily: 'system-ui,sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#c9f7f0' })
       .setOrigin(0.5).setDepth(10).setResolution(2);
 
@@ -116,25 +126,35 @@ export default class GameScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------ world drawing
+  // A tiled texture from public/assets/textures (see SURFACES), or null when that file isn't there.
+  surface(name, x, y, w, h, depth) {
+    if (!this.textures.exists('tex_' + name)) return null;
+    const c = SURFACES[name];
+    return this.add.tileSprite(x, y, w, h, 'tex_' + name).setOrigin(0).setDepth(depth).setTileScale(c.scale).setTint(c.tint ?? 0xffffff);
+  }
+
   drawStatic() {
+    const textured = ROOM_LIST.map((r) => !!this.surface('floor_' + r.key, r.x, r.y, r.w, r.h, 0));
     const g = this.add.graphics().setDepth(0);
-    for (const r of ROOM_LIST) {
+    ROOM_LIST.forEach((r, i) => {
+      if (textured[i]) return;
       g.fillStyle(r.floor).fillRect(r.x, r.y, r.w, r.h);
       g.lineStyle(2, r.line);
       const step = r.key === 'north' ? 50 : 80;
       for (let x = r.x; x <= r.x + r.w; x += step) g.lineBetween(x, r.y, x, r.y + r.h);
       for (let y = r.y; y <= r.y + r.h; y += step) g.lineBetween(r.x, y, r.x + r.w, y);
-    }
-    g.fillStyle(0x462828, 0.25).fillRect(760, 30, 280, 1340).fillRect(30, 640, 1740, 120);
+    });
+    g.fillStyle(textured[0] ? 0x000000 : 0x462828, textured[0] ? 0.18 : 0.25).fillRect(760, 30, 280, 1340).fillRect(30, 640, 1740, 120);
     const top = this.add.graphics().setDepth(4); // furniture sits above decals and pickups
-    for (const s of this.baseSolids) this.drawSolid(top, s);
+    for (const s of this.baseSolids) this.drawSolid(top, s, !!this.surface(s.type, s.x, s.y, s.w, s.h, 3.9));
   }
 
-  drawSolid(g, s) {
+  // textured: a tiled surface already covers the shape, so skip its flat base colour
+  drawSolid(g, s, textured = false) {
     const { x, y, w, h } = s;
     switch (s.type) {
       case 'wall':
-        g.fillStyle(0x50565f).fillRect(x, y, w, h);
+        if (!textured) g.fillStyle(0x50565f).fillRect(x, y, w, h);
         g.fillStyle(0x656c77).fillRect(x, y, w, 5);
         g.lineStyle(2, 0x2a2e34).strokeRect(x, y, w, h); break;
       case 'cubicle':
@@ -142,7 +162,7 @@ export default class GameScene extends Phaser.Scene {
         g.fillStyle(0x8894a6).fillRect(x, y, w, 3);
         g.lineStyle(1.5, 0x3e4652).strokeRect(x, y, w, h); break;
       case 'desk': {
-        g.fillStyle(0x7a5b3a).fillRect(x, y, w, h);
+        if (!textured) g.fillStyle(0x7a5b3a).fillRect(x, y, w, h);
         g.lineStyle(2, 0x4e3a24).strokeRect(x, y, w, h);
         const mx = x + w / 2 - 14, my = y + 4;
         g.fillStyle(0x1a1d22).fillRect(mx, my, 28, 8);
@@ -165,7 +185,7 @@ export default class GameScene extends Phaser.Scene {
         for (let yy = y + 10; yy < y + h - 6; yy += 14) g.fillStyle(0x1b2230).fillRect(x + 4, yy, w - 8, 10);
         break;
       case 'table':
-        g.fillStyle(0xb8b2a6).fillRect(x, y, w, h);
+        if (!textured) g.fillStyle(0xb8b2a6).fillRect(x, y, w, h);
         g.lineStyle(2, 0x7b766d).strokeRect(x, y, w, h);
         g.fillStyle(0xe9e4d8).fillCircle(x + 30, y + 30, 9);
         g.fillStyle(0x8b3d2f).fillCircle(x + w - 35, y + h - 28, 7);
@@ -173,7 +193,7 @@ export default class GameScene extends Phaser.Scene {
         for (const cx of [x + 30, x + w - 30]) { g.fillRect(cx - 12, y - 20, 24, 14); g.fillRect(cx - 12, y + h + 6, 24, 14); }
         break;
       case 'counter':
-        g.fillStyle(0x5c646e).fillRect(x, y, w, h);
+        if (!textured) g.fillStyle(0x5c646e).fillRect(x, y, w, h);
         g.fillStyle(0x8f99a3).fillRect(x, y + h - 10, w, 10);
         g.fillStyle(0xd8d8d8).fillRect(x + 40, y + 10, 50, 26);
         g.fillStyle(0x222222).fillRect(x + 46, y + 14, 30, 18);
@@ -196,8 +216,10 @@ export default class GameScene extends Phaser.Scene {
         g.fillStyle(0x2a3038).fillRect(x, y, w, h);
         for (let i = 0; i < 3; i++) g.fillStyle(0x1e4f3a).fillRect(x + 10 + i * 46, y + 8, 36, 22); break;
       case 'pillar':
-        g.fillStyle(0x4a4f57).fillRect(x, y, w, h);
-        g.fillStyle(0x5c626b).fillRect(x + 4, y + 4, w - 8, h - 8); break;
+        if (!textured) g.fillStyle(0x4a4f57).fillRect(x, y, w, h);
+        if (textured) g.lineStyle(2, 0x2a2e34).strokeRect(x, y, w, h);
+        else g.fillStyle(0x5c626b).fillRect(x + 4, y + 4, w - 8, h - 8);
+        break;
     }
   }
 
@@ -246,7 +268,9 @@ export default class GameScene extends Phaser.Scene {
     const labels = { keycard: 'SECURITY KEYCARD', health: 'HEALTH PACK', rapid: 'RAPID FIRE', scatter: 'SCATTER SHOT', file: file ? file.kind : '' };
     const p = { type, x, y, r: 22, taken: false, file };
     p.glow = this.add.image(x, y, 'glow').setTint(tints[type]).setBlendMode(Phaser.BlendModes.ADD).setDepth(3).setAlpha(0.8);
-    p.spr = this.add.image(x, y, 'pk_' + type).setDepth(3);
+    const art = this.textures.exists('pkimg_' + type);
+    p.spr = this.add.image(x, y, art ? 'pkimg_' + type : 'pk_' + type).setDepth(3);
+    if (art) p.spr.setScale(PICKUP_ART.width[type] / p.spr.frame.width);
     p.label = this.add.text(x, y + 34, labels[type], { fontFamily: 'system-ui,sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#' + tints[type].toString(16).padStart(6, '0') })
       .setOrigin(0.5).setDepth(3).setResolution(2);
     p.phase = Math.random() * TAU;
@@ -270,7 +294,11 @@ export default class GameScene extends Phaser.Scene {
     const t = ZTYPES[type];
     const z = { type, x, y, r: t.r, hp: t.hp, maxHp: t.hp, speed: rand(t.speed[0], t.speed[1]), dmg: t.dmg, room,
       spawnT: 0.7 + delay, hitCd: 0, flash: 0, face: rand(0, TAU), wob: rand(0, TAU), los: false, losT: 0, dusted: false };
-    z.spr = this.add.image(x, y, 'z_' + type).setDepth(5).setVisible(false);
+    const looks = this.zLooks[type];
+    z.look = looks && looks.length ? Phaser.Utils.Array.GetRandom(looks) : null;
+    z.spr = this.add.image(x, y, z.look ? `zs_${z.look.id}_walk_0` : 'z_' + type).setDepth(5).setVisible(false);
+    z.base = z.look ? (ZOMBIE_SPRITE.worldSize * ZOMBIE_SPRITE.types[type].scale) / z.spr.frame.width : 1;
+    z.step = rand(0, 1);
     this.zombies.push(z);
   }
   spawnRoom(key) {
@@ -305,7 +333,7 @@ export default class GameScene extends Phaser.Scene {
     this.fx.blood.explode(16, z.x, z.y); this.fx.green.explode(6, z.x, z.y);
     this.addDecal(z.x, z.y, z.r); sfx(z.type === 'brute' ? 'brute_die' : 'die');
     if (z.type === 'brute') this.cameras.main.shake(160, 0.006);
-    z.spr.destroy();
+    this.dropCorpse(z);
     if (!this.G.scatterDropped && this.G.kills >= SCATTER_KILLS) {
       this.G.scatterDropped = true;
       this.addPickup('scatter', z.x, z.y);
@@ -449,7 +477,7 @@ export default class GameScene extends Phaser.Scene {
       if (z.spawnT > 0) {
         z.spawnT -= dt;
         const s = clamp(1 - z.spawnT / 0.7, 0, 1);
-        z.spr.setVisible(z.spawnT < 0.7).setScale(s).setAlpha(0.3 + 0.7 * s);
+        z.spr.setVisible(z.spawnT < 0.7).setScale(s * z.base).setAlpha(0.3 + 0.7 * s);
         if (z.spawnT < 0.7 && !z.dusted) { z.dusted = true; this.fx.white.explode(6, z.x, z.y); }
         continue;
       }
@@ -520,6 +548,12 @@ export default class GameScene extends Phaser.Scene {
         collideCircle(pr, this.solids);
       }
     }
+    const PF = this.priyaFrames, moved = Math.hypot(pr.x - (pr.lx ?? pr.x), pr.y - (pr.ly ?? pr.y));
+    pr.lx = pr.x; pr.ly = pr.y;
+    if (PF.walk && moved > 0.5) {
+      this.priyaStep = (this.priyaStep + Math.min(moved, 20) / PRIYA_SPRITE.stride) % 1;
+      this.priyaSpr.setTexture(`priya_walk_${Math.floor(this.priyaStep * PF.walk) % PF.walk}`);
+    } else if (PF.idle) this.priyaSpr.setTexture(`priya_idle_${Math.floor(this.elapsed * PRIYA_SPRITE.idleFps) % PF.idle}`);
     this.priyaSpr.setPosition(pr.x, pr.y).setRotation(pr.angle);
     this.priyaTag.setPosition(pr.x, pr.y - 30);
     if (G.priya === 'hiding') this.priyaTag.setAlpha(0.6 + 0.4 * Math.sin(this.elapsed * 6));
@@ -620,7 +654,7 @@ export default class GameScene extends Phaser.Scene {
       if (H.progress >= TERMINAL.need) {
         H.done = true; H.doneT = 1.6; sfx('win'); loop('hack_loop', false);
         this.banner('ACCESS GRANTED', 'Map 1 complete', 2);
-        for (const z of this.zombies) { this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); z.spr.destroy(); }
+        for (const z of this.zombies) { this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); this.dropCorpse(z); }
         this.zombies = [];
         this.cameras.main.flash(300, 120, 255, 170);
       }
@@ -630,17 +664,46 @@ export default class GameScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------ per-frame visuals
-  render() {
+  // A rendered zombie plays its death fall where it stood, lies there, then fades. Drawn ones just vanish.
+  dropCorpse(z) {
+    if (!z.look || !z.look.die.length || z.spawnT > 0) { z.spr.destroy(); return; }
+    z.spr.clearTint().setAlpha(1).setScale(z.base).setDepth(2.5).setTexture(`zs_${z.look.id}_die_0`);
+    this.corpses.push({ spr: z.spr, look: z.look, t: 0 });
+    if (this.corpses.length > 24) this.corpses.shift().spr.destroy();
+  }
+  updateCorpses(dt) {
+    const C = ZOMBIE_SPRITE;
+    for (const c of this.corpses) {
+      c.t += dt;
+      const n = c.look.die.length;
+      c.spr.setTexture(`zs_${c.look.id}_die_${Math.min(n - 1, Math.floor((c.t / C.dieTime) * n))}`);
+      const fade = c.t - C.dieTime - C.corpseTime;
+      if (fade > 0) c.spr.setAlpha(Math.max(0, 1 - fade / C.fadeTime));
+    }
+    this.corpses = this.corpses.filter((c) => {
+      if (c.t < C.dieTime + C.corpseTime + C.fadeTime) return true;
+      c.spr.destroy(); return false;
+    });
+  }
+
+  render(dt) {
     const p = this.p, G = this.G, t = this.elapsed;
     if (this.hasRender && this.walkKeys.length) this.playerSpr.setTexture(this.moving ? this.walkKeys[Math.floor(this.walkPhase * this.walkKeys.length) % this.walkKeys.length] : 'player_render');
     if (this.hasRender) this.playerSpr.setTint(p.rapid > 0 ? 0xffc080 : 0xffffff).setRotation(p.angle + this.facingOffset);
     else this.playerSpr.setTexture(p.rapid > 0 ? 'player_rapid' : 'player').setRotation(p.angle);
     this.playerSpr.setPosition(p.x, p.y).setAlpha(p.inv > 0 && Math.floor(t * 30) % 2 ? 0.45 : 1);
     for (const z of this.zombies) {
-      if (z.spawnT > 0) { z.spr.setPosition(z.x, z.y); continue; }
-      z.spr.setPosition(z.x, z.y).setRotation(z.face + Math.sin(z.wob) * 0.08);
+      if (z.spawnT > 0) { z.spr.setPosition(z.x, z.y); z.lx = z.x; z.ly = z.y; continue; }
+      if (z.look) {   // legs move with the distance actually covered, so a blocked zombie stops stepping
+        const moved = Math.hypot(z.x - (z.lx ?? z.x), z.y - (z.ly ?? z.y));
+        z.step = (z.step + Math.min(moved, 20) / ZOMBIE_SPRITE.types[z.type].stride) % 1;
+        z.spr.setTexture(`zs_${z.look.id}_walk_${Math.floor(z.step * z.look.walk.length) % z.look.walk.length}`);
+      }
+      z.lx = z.x; z.ly = z.y;
+      z.spr.setPosition(z.x, z.y).setRotation(z.face + Math.sin(z.wob) * (z.look ? 0.04 : 0.08));
       if (z.flash > 0) z.spr.setTintFill(0xffffff); else z.spr.clearTint();
     }
+    this.updateCorpses(dt);
 
     const g = this.dynG.clear();
     // server LEDs
@@ -732,7 +795,7 @@ export default class GameScene extends Phaser.Scene {
     const p = this.p;
     this.G.revived = true;
     p.hp = p.maxHp; p.inv = 2;
-    for (const z of this.zombies) if (Math.hypot(z.x - p.x, z.y - p.y) < 170) { z.hp = 0; this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); z.spr.destroy(); }
+    for (const z of this.zombies) if (Math.hypot(z.x - p.x, z.y - p.y) < 170) { z.hp = 0; this.fx.blood.explode(8, z.x, z.y); this.addDecal(z.x, z.y, z.r); this.dropCorpse(z); }
     this.zombies = this.zombies.filter((z) => z.hp > 0);
     this.cameras.main.flash(400, 255, 255, 255);
     sfx('revive');
