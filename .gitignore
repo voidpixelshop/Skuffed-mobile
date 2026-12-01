@@ -6,3 +6,4 @@ art/characters/*.glb
 *.blend
 *.blend1
 cutscenes_blend/renders/
+art/zombies/

@@ -19,3 +19,14 @@ export const PRIYA_HACK_BONUS = 1.25;  // hack speed while Priya is with you (5s
 export const COLORS = {
   accent: 0x9fe36b, gold: 0xffd65a, text: 0xe8efe8, danger: 0xe35b5b, cyan: 0x5fd0ff, purple: 0xc9a2ff,
 };
+
+// Dormant zombies: each one idles (shuffling near where it rose) until something wakes it:
+//   - a shot fired inside its zone (zone x the weapon's noise), by you or your follower
+//   - being hit, or you walking right up to it (inside `touch` x its zone)
+//   - a zombie waking within `chain` px of it (they groan)
+// The Cubicle Floor's zones are small so the first fights come one or two at a time.
+export const AGGRO = {
+  zone: { main: 210, north: 340, east: 340, west: 340 }, other: 340,
+  touch: 0.42, chain: 120, wanderSpeed: 0.25,
+  noise: { pistol: 1, scatter: 1.15, follower: 0.85 },
+};

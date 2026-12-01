@@ -66,8 +66,14 @@ export const DOORS = [
   { id: 'W', to: 'west',  label: 'SECURITY HUB', x: -15,  y: 620, w: 30,  h: 160, need: 'key',   sx: 80,   sy: 700, ang: Math.PI },
 ];
 
-export const TERMINAL = { x: -600, y: 700, r: 115, need: 5 };
+export const TERMINAL = { x: -600, y: 700, r: 115, need: 25 };   // need = seconds the uplink takes (a horde attacks meanwhile)
 export const HACK_SPAWNS = [[-1040, 350], [-1040, 1050], [-600, 345], [-600, 1055], [-90, 350], [-90, 1050]];
+// Hordes: a firefight-style timer. Zombies keep coming (awake, at most `max` of them at once) until it runs out.
+//   points: where they come in (else any free spot in `room` at least minD from you)
+export const HORDES = {
+  alarm: { room: 'north', time: 20, every: [1.3, 1.9], max: 7, runner: 0.25, minD: 380, title: 'ALARM TRIPPED', sub: 'Hold out until it resets', bar: 'ALARM' },
+  hack:  { room: 'west', time: TERMINAL.need, every: [1.0, 1.5], max: 9, runner: 0.3, points: HACK_SPAWNS, title: 'HACKING TERMINAL', sub: 'Hold out until the uplink finishes!', bar: 'TERMINAL UPLINK' },
+};
 export const PLAYER_START = { x: 900, y: 1260 };
 export const PAR_TIME = 240; // seconds, for the third star
 
@@ -98,6 +104,8 @@ export const STORY_FILES = [
 // Maya's radio lines (and Priya's). `who` picks the portrait.
 export const BARKS = {
   start:      { who: 'MAYA',  gesture: 'point', text: "Clear the floor. The door locks won't release while they're moving." },
+  quiet:      { who: 'MAYA',  gesture: 'talk', text: "They're dormant until something wakes them. Shoot near one and the whole pack comes running." },
+  alarm:      { who: 'MAYA',  gesture: 'angry', text: "You tripped the server alarm. Hold that room, it resets in twenty seconds!" },
   scatter:    { who: 'MAYA',  gesture: 'talk', text: 'Facilities kept that for rodent control. Get close and let it spread.' },
   cleared:    { who: 'MAYA',  gesture: 'point', text: 'Doors are open. Someone badged into the Server Room an hour ago and never left.' },
   priya:      { who: 'PRIYA', gesture: 'talk', text: "The keycard's in the rack aisle. Please, get me out of here. I'll follow you." },

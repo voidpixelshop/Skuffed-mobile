@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import {
   ROOMS, ROOM_LIST, T, buildSolids, DOORS, TERMINAL, HACK_SPAWNS, PLAYER_START, PAR_TIME,
-  SPAWN_PLAN, PICKUPS, PRIYA, STORY_FILES, BARKS,
+  SPAWN_PLAN, PICKUPS, PRIYA, STORY_FILES, BARKS, HORDES,
 } from '../data/map1.js';
 import { FlowField } from '../systems/nav.js';
 import { collideCircle, pointBlocksBullet, lineClear, clamp, rand, TAU } from '../systems/physics.js';
 import { input, releaseAll } from '../systems/input.js';
-import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS } from '../systems/balance.js';
+import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS, AGGRO } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
 import { sfx, loop, stopAllLoops, music } from '../systems/sfx.js';
 import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET, ZOMBIE_SPRITE, zombieLooks, SURFACES, PRIYA_SPRITE, PICKUP_ART, MOVE_DIRS, PLAYER_MOVE } from '../data/assets.js';
@@ -36,6 +36,7 @@ export default class GameScene extends Phaser.Scene {
       hack: { progress: 0, started: false, done: false, spawnT: 0, doneT: 0 },
       kills: 0, scrap: 0, time: 0, scatterDropped: false, files: [], priya: 'hiding',
       revived: false, barked: {}, ended: false,
+      horde: null,   // the running horde timer (HORDES), if any
       spareGun: false, followerArmed: false,   // a 'sidearm' pickup arms the follower (Map 2 on)
     };
     this.zombies = [];
@@ -111,7 +112,9 @@ export default class GameScene extends Phaser.Scene {
     this.time.delayedCall(250, () => {
       this.banner('CUBICLE FLOOR', 'Kill every zombie to unlock the doors');
       this.bark('start');
+      this.bark('quiet');
     });
+    this.time.delayedCall(4200, () => this.banner('STAY QUIET', 'Shots fired inside a red ring wake that zombie up', 3.4));
   }
 
   applyZoom() {
@@ -298,9 +301,10 @@ export default class GameScene extends Phaser.Scene {
     }
     return Phaser.Utils.Array.Shuffle(out);
   }
-  addZombie(type, x, y, room, delay = 0) {
+  addZombie(type, x, y, room, delay = 0, awake = false) {
     const t = ZTYPES[type];
     const z = { type, x, y, r: t.r, hp: t.hp, maxHp: t.hp, speed: rand(t.speed[0], t.speed[1]), dmg: t.dmg, room,
+      awake, zone: AGGRO.zone[room] ?? AGGRO.other, home: { x, y }, wx: x, wy: y, wT: rand(0.5, 3),
       spawnT: 0.7 + delay, hitCd: 0, flash: 0, face: rand(0, TAU), wob: rand(0, TAU), los: false, losT: 0, dusted: false };
     const looks = this.zLooks[type];
     z.look = looks && looks.length ? Phaser.Utils.Array.GetRandom(looks) : null;
@@ -318,6 +322,52 @@ export default class GameScene extends Phaser.Scene {
       const c = cells[n++ % cells.length];
       this.addZombie(type, c[0] + rand(-8, 8), c[1] + rand(-8, 8), key, key === 'main' ? rand(0, 2.2) : rand(0, 0.8));
     }
+  }
+
+  // a dormant zombie starts hunting you; nearby dormant ones hear its groan and follow
+  wake(z, chain = true) {
+    if (z.awake || z.hp <= 0) return;
+    z.awake = true;
+    if (z.spawnT <= 0) this.floatText(z.x, z.y - 30, '!', '#ff5a5a');
+    if (chain) for (const o of this.zombies) if (!o.awake && Math.hypot(o.x - z.x, o.y - z.y) < AGGRO.chain) this.wake(o, false);
+  }
+  // a gunshot at (x, y): wakes every dormant zombie whose zone it is inside
+  noise(x, y, mult = 1) {
+    for (const z of this.zombies) if (!z.awake && Math.hypot(z.x - x, z.y - y) < z.zone * mult) this.wake(z);
+  }
+
+  // ------------------------------------------------------------------ hordes (firefight-style timers)
+  startHorde(key) {
+    const h = HORDES[key];
+    this.G.horde = { key, t: 0, spawnT: 0.6, ...h };
+    for (const z of this.zombies) if (z.room === h.room) this.wake(z, false);
+    this.banner(h.title, h.sub, 2.6);
+    loop('hack_loop');
+  }
+  // returns true when it finished this frame
+  updateHorde(dt) {
+    const H = this.G.horde;
+    if (!H) return false;
+    const helper = H.key === 'hack' && this.G.priya === 'following' && Math.hypot(this.priya.x - TERMINAL.x, this.priya.y - TERMINAL.y) < 240;
+    if (helper) this.bark('hackPriya');
+    H.t += dt * (helper ? PRIYA_HACK_BONUS : 1);
+    H.helper = helper;
+    H.spawnT -= dt;
+    if (H.spawnT <= 0) {
+      H.spawnT = rand(H.every[0], H.every[1]);
+      if (this.zombies.filter((z) => z.horde).length < H.max) {
+        const pt = H.points ? Phaser.Utils.Array.GetRandom(H.points) : this.freeCellsIn(H.room, H.minD)[0];
+        if (pt) {
+          this.addZombie(Math.random() < H.runner ? 'runner' : 'walker', pt[0] + rand(-20, 20), pt[1] + rand(-10, 10), H.room, 0, true);
+          this.zombies[this.zombies.length - 1].horde = true;
+        }
+      }
+    }
+    if (H.t < H.time) return false;
+    this.G.horde = null;
+    loop('hack_loop', false);
+    for (const z of this.zombies) z.horde = false;
+    return true;
   }
 
   floatText(x, y, text, color = '#ffd65a') {
@@ -402,6 +452,8 @@ export default class GameScene extends Phaser.Scene {
     this.checkMainCleared();
     this.updatePickups();
     this.updateMusic(dt);
+    const hordeKey = G.horde?.key;
+    if (this.updateHorde(dt) && hordeKey === 'alarm') this.banner('ALARM RESET', 'Finish off the stragglers', 2.4);
     if (this.updateHack(dt)) return; // finished
 
     if (p.hp < 30 && p.hp > 0) this.bark('lowhp');
@@ -441,6 +493,7 @@ export default class GameScene extends Phaser.Scene {
     if (wp.pellets > 1) this.cameras.main.shake(70, 0.003);
     p.flash = wp.pellets > 1 ? 0.08 : 0.05;
     sfx(p.weapon === 'scatter' ? 'scatter' : 'pistol');
+    this.noise(p.x, p.y, AGGRO.noise[p.weapon] ?? 1);
   }
 
   trackRoom() {
@@ -453,7 +506,7 @@ export default class GameScene extends Phaser.Scene {
     this.G.visited.add(rk);
     this.drawFog();
     this.spawnRoom(rk);
-    const sub = { north: 'Find the Security Keycard', east: 'Grab supplies: health and rapid fire', west: 'Hold the terminal zone for 5 seconds' }[rk] || '';
+    const sub = { north: 'Find the Security Keycard', east: 'Grab supplies: health and rapid fire', west: 'Start the terminal uplink, then hold out' }[rk] || '';
     this.banner(ROOMS[rk].name.toUpperCase(), sub);
   }
 
@@ -466,7 +519,7 @@ export default class GameScene extends Phaser.Scene {
           if (z.hp <= 0 || z.spawnT > 0.35) continue;
           const dx = b.x - z.x, dy = b.y - z.y;
           if (dx * dx + dy * dy < (z.r + 4) * (z.r + 4)) {
-            z.hp -= b.dmg; z.flash = 0.08; b.life = 0;
+            z.hp -= b.dmg; z.flash = 0.08; b.life = 0; this.wake(z);
             const kb = z.type === 'brute' ? b.kb * 0.3 : b.kb, bs = Math.hypot(b.vx, b.vy) || 1;
             z.x += (b.vx / bs) * kb; z.y += (b.vy / bs) * kb;
             this.fx.blood.explode(5, b.x, b.y); sfx('hit');
@@ -494,6 +547,17 @@ export default class GameScene extends Phaser.Scene {
       }
       z.hitCd -= dt; z.flash -= dt; z.wob += dt * 6;
       const dxp = p.x - z.x, dyp = p.y - z.y, dp = Math.hypot(dxp, dyp);
+      if (!z.awake) {   // dormant: shuffle about near where it rose until something wakes it
+        if (dp < Math.max(70, z.zone * AGGRO.touch)) { this.wake(z); continue; }
+        z.wT -= dt;
+        if (z.wT <= 0) { z.wT = rand(2, 4.5); const a = rand(0, TAU), r = rand(0, 70); z.wx = z.home.x + Math.cos(a) * r; z.wy = z.home.y + Math.sin(a) * r; }
+        const wx = z.wx - z.x, wy = z.wy - z.y, wd = Math.hypot(wx, wy);
+        if (wd > 6) {
+          z.x += (wx / wd) * z.speed * AGGRO.wanderSpeed * dt; z.y += (wy / wd) * z.speed * AGGRO.wanderSpeed * dt;
+          z.face += Phaser.Math.Angle.Wrap(Math.atan2(wy, wx) - z.face) * Math.min(1, dt * 3);
+        }
+        continue;
+      }
       z.losT -= dt;
       if (z.losT <= 0) { z.losT = rand(0.15, 0.3); z.los = dp < 320 && lineClear(z.x, z.y, p.x, p.y, z.r - 2, this.solids); }
       let tx = p.x, ty = p.y;
@@ -607,6 +671,7 @@ export default class GameScene extends Phaser.Scene {
     this.bullets.push({ x: gx, y: gy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: wp.life, dmg: wp.dmg, kb: wp.kb, rapid: false, pellet: false, ally: true });
     pr.flash = 0.05;
     sfx('pistol', 0.6);
+    this.noise(pr.x, pr.y, AGGRO.noise.follower);
   }
 
   checkMainCleared() {
@@ -638,6 +703,7 @@ export default class GameScene extends Phaser.Scene {
         this.time.delayedCall(300, () => sfx('door'));
         this.banner('KEYCARD ACQUIRED', 'Security Hub (West) unlocked', 3.2);
         this.bark('keycard');
+        if (!this.G.horde) this.time.delayedCall(1200, () => { if (!this.G.ended && !this.G.horde) { this.startHorde('alarm'); this.bark('alarm'); } });
       } else if (k.type === 'health') {
         const h = Math.min(50, p.maxHp - p.hp); p.hp += h;
         this.floatText(k.x, k.y - 20, `+${h} HP`, '#7dff8a');
@@ -672,10 +738,10 @@ export default class GameScene extends Phaser.Scene {
   // calm (NOCOMBAT) / combat (COMBAT) / boss (BOSSFIGHT): goes up at once, back down after 5 s of quiet
   updateMusic(dt) {
     const p = this.p, H = this.G.hack, M = this.mus;
-    let threat = H.started && !H.done ? 2 : 0;
+    let threat = (H.started && !H.done) || this.G.horde ? 2 : 0;
     for (const z of this.zombies) {
       if (threat === 2) break;
-      if (z.hp <= 0 || z.spawnT > 0) continue;
+      if (z.hp <= 0 || z.spawnT > 0 || !z.awake) continue;
       const d = Math.hypot(z.x - p.x, z.y - p.y);
       if (z.type === 'brute' && d < 520) threat = 2; else if (d < 430) threat = 1;
     }
@@ -690,19 +756,10 @@ export default class GameScene extends Phaser.Scene {
     if (G.keycard && !H.done) {
       const inZone = Math.hypot(p.x - TERMINAL.x, p.y - TERMINAL.y) < TERMINAL.r;
       const helper = G.priya === 'following' && Math.hypot(this.priya.x - TERMINAL.x, this.priya.y - TERMINAL.y) < 240;
-      if (inZone) {
-        if (!H.started) { H.started = true; loop('hack_loop'); this.banner('HACKING TERMINAL', 'Stay in the zone! They are coming…', 2.4); this.bark('hack'); }
-        if (helper) this.bark('hackPriya');
-        H.progress += dt * (helper ? PRIYA_HACK_BONUS : 1);
-      } else H.progress = Math.max(0, H.progress - dt * 0.4);
-      if (H.started) {
-        H.spawnT -= dt;
-        if (H.spawnT <= 0 && this.zombies.length < 22) {
-          H.spawnT = rand(0.55, 0.95);
-          const sp = Phaser.Utils.Array.GetRandom(HACK_SPAWNS);
-          this.addZombie(Math.random() < 0.35 ? 'runner' : 'walker', sp[0] + rand(-20, 20), sp[1] + rand(-10, 10), 'west', 0);
-        }
-      }
+      // stepping into the zone starts the uplink; then it is a survival timer (the hack horde)
+      if (inZone && !H.started && !G.horde) { H.started = true; this.startHorde('hack'); this.bark('hack'); }
+      if (G.horde?.key === 'hack') H.progress = G.horde.t;
+      else if (H.started) H.progress = TERMINAL.need;   // the horde timer ran out
       if (H.progress >= TERMINAL.need) {
         H.done = true; H.doneT = 1.6; sfx('win'); loop('hack_loop', false);
         this.banner('ACCESS GRANTED', 'Map 1 complete', 2);
@@ -779,6 +836,14 @@ export default class GameScene extends Phaser.Scene {
       g.fillStyle(G.hack.done ? 0x4cff8a : G.keycard ? 0x50c8ff : 0x33404d, G.keycard && !G.hack.done ? 0.6 + 0.4 * Math.sin(t * 6) : 1)
         .fillRect(TERMINAL.x - 30, TERMINAL.y - 22, 60, 26);
     }
+    // the wake-up zone of each dormant zombie, fading in as you get near it
+    for (const z of this.zombies) {
+      if (z.awake || z.spawnT > 0 || z.hp <= 0) continue;
+      const k = 1 - Math.max(0, Math.hypot(z.x - p.x, z.y - p.y) - z.zone) / 260;
+      if (k <= 0) continue;
+      g.lineStyle(2, 0xff4a4a, 0.32 * k).strokeCircle(z.x, z.y, z.zone);
+      g.fillStyle(0xff4a4a, 0.035 * k).fillCircle(z.x, z.y, z.zone);
+    }
     // doors
     for (const d of this.doors) {
       const st = this.doorState(d);
@@ -828,6 +893,7 @@ export default class GameScene extends Phaser.Scene {
       for (const z of left) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (d < bd) { bd = d; best = z; } }
       return { text: `Clear the Cubicle Floor: ${left.length} zombie${left.length === 1 ? '' : 's'} left`, x: best ? best.x : null, y: best ? best.y : null, label: 'ZOMBIE', minor: true };
     }
+    if (G.horde?.key === 'alarm') return { text: `Alarm! Hold out ${Math.ceil(G.horde.time - G.horde.t)}s`, x: null, y: null };
     if (!G.keycard) {
       if (p.room !== 'north') { const d = this.doors[0]; return { text: 'Find the Security Keycard in the Server Room (North)', x: d.x + d.w / 2, y: d.y + d.h / 2, label: 'SERVER ROOM' }; }
       const k = this.pickups.find((q) => q.type === 'keycard');
@@ -836,7 +902,7 @@ export default class GameScene extends Phaser.Scene {
     if (!G.hack.done) {
       if (p.room !== 'west') { const d = this.doors[2]; return { text: 'Go to the Security Hub (West)', x: d.x + d.w / 2, y: d.y + d.h / 2, label: 'SECURITY HUB' }; }
       const pct = Math.floor((G.hack.progress / TERMINAL.need) * 100);
-      return { text: G.hack.started ? `Hacking terminal… ${pct}%. Stay in the zone!` : 'Stand in the terminal zone for 5 seconds', x: TERMINAL.x, y: TERMINAL.y, label: 'TERMINAL' };
+      return { text: G.hack.started ? `Uplink ${pct}%. Hold out!` : 'Step into the terminal zone to start the uplink', x: TERMINAL.x, y: TERMINAL.y, label: 'TERMINAL' };
     }
     return { text: 'ACCESS GRANTED', x: null, y: null };
   }

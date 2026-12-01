@@ -201,16 +201,16 @@ export default class HudScene extends Phaser.Scene {
     this.drawArrow(g, o, W, H, t);
 
     // hack bar
-    const H_ = G.hack;
+    const H_ = G.horde;   // horde timer bar (alarm / terminal uplink)
     this.hackTop = null;
-    if (H_.started && !H_.done) {
+    if (H_) {
       const between = W - 2 * 175 >= 240;
       const bw = between ? Math.min(320, W - 350) : Math.min(320, W - 60), bx = W / 2 - bw / 2;
       const by = input.isTouch ? (between ? H - 50 : H - 230) : H - 60;
       g.fillStyle(0x000000, 0.65).fillRoundedRect(bx - 8, by - 26, bw + 16, 48, 10);
       this.hackTop = by - 26;
-      g.fillStyle(0x112233).fillRect(bx, by, bw, 12).fillStyle(0x5fffb0).fillRect(bx, by, bw * Math.min(1, H_.progress / TERMINAL.need), 12);
-      this.tHack.setVisible(true).setPosition(W / 2, by - 12).setText(`TERMINAL UPLINK ${H_.progress.toFixed(1)}s / ${TERMINAL.need}s${G.priya === 'following' ? '  ·  PRIYA +25%' : ''}`);
+      g.fillStyle(0x112233).fillRect(bx, by, bw, 12).fillStyle(H_.key === 'hack' ? 0x5fffb0 : 0xff5a5a).fillRect(bx, by, bw * Math.min(1, H_.t / H_.time), 12);
+      this.tHack.setVisible(true).setPosition(W / 2, by - 12).setText(`${H_.bar} · HOLD OUT ${Math.ceil(H_.time - H_.t)}s${H_.helper ? '  ·  PRIYA +25%' : ''}`);
     } else this.tHack.setVisible(false);
 
     // banner

@@ -50,3 +50,8 @@ sprites/player_move_<fwd|fwd_r|right|back_r|back|back_l|left|fwd_l>_01-08.png = 
 sprites/priya_idle_01-04, priya_walk_01-08 re-rendered from Priya.glb (same clips as before);
   priya_armed_idle_01-02 (shooter/rifle_aiming_idle) and priya_armed_<dir>_01-06 (same 8 walk clips) with the tommygun.
 pickups/sidearm.png = weapons/tommygun.glb side view (render_prop.py).
+
+## New zombies (2026-11-30)
+sprites/zombie/<walker_1-6|runner_1-3|brute_1-3>_<walk|die>_NN.png = Jonah's Avaturn zombies (Downloads/zombiegrowlface.glb, 2, 3, 4),
+  mixed head / outfit / growl-face per look (list in tools/blender/render_zombie_set.sh), blood + opaque eyes + head tipped back,
+  tools/blender/render_zombie_variant.py, ortho 2.4, 384 px. Body clips as before: hybrid_engine zombie/walk.glb (8), run.glb (6), death.glb (6, hold).
