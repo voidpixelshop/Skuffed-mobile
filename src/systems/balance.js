@@ -11,7 +11,11 @@ export const ZTYPES = {
   walker: { r: 15, hp: 3,  speed: [62, 88],   dmg: 10, scrap: 5 },
   runner: { r: 13, hp: 2,  speed: [150, 175], dmg: 8,  scrap: 8 },
   brute:  { r: 24, hp: 12, speed: [48, 56],   dmg: 22, scrap: 20 },
+  boss:   { r: 24, hp: 36, speed: [96, 108],  dmg: 25, scrap: 60 },   // the follower after she turns
 };
+
+// The follower: zombies hunt her too. At 0 HP she falls and rises `turnTime` s later as a boss zombie.
+export const FOLLOWER = { hp: 100, turnTime: 2.4, healRange: 170, hunted: 260 };
 
 export const MAP_BONUS = 150;          // × map number
 export const DEATH_KEEP = 0.5;         // share of kill scrap kept on death

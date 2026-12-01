@@ -55,3 +55,8 @@ pickups/sidearm.png = weapons/tommygun.glb side view (render_prop.py).
 sprites/zombie/<walker_1-6|runner_1-3|brute_1-3>_<walk|die>_NN.png = Jonah's Avaturn zombies (Downloads/zombiegrowlface.glb, 2, 3, 4),
   mixed head / outfit / growl-face per look (list in tools/blender/render_zombie_set.sh), blood + opaque eyes + head tipped back,
   tools/blender/render_zombie_variant.py, ortho 2.4, 384 px. Body clips as before: hybrid_engine zombie/walk.glb (8), run.glb (6), death.glb (6, hold).
+
+## Rook player model + turned follower (2026-11-30)
+sprites/player.png, player_walk_01-08, player_move_<dir>_01-08 re-rendered from Jonah's Rook.glb (was me.glb) with the same clips
+  and tommygun: tools/blender/render_player_set.sh.
+sprites/zombie/boss_1_walk_01-06 / die_01-06 = Priya.glb as a zombie (render_zombie_variant.py, face zombiegrowlface3, zombie/run + death).

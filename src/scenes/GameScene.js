@@ -6,7 +6,7 @@ import {
 import { FlowField } from '../systems/nav.js';
 import { collideCircle, pointBlocksBullet, lineClear, clamp, rand, TAU } from '../systems/physics.js';
 import { input, releaseAll } from '../systems/input.js';
-import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS, AGGRO } from '../systems/balance.js';
+import { WEAPONS, SCATTER_KILLS, ZTYPES, MAP_BONUS, DEATH_KEEP, PRIYA_HACK_BONUS, AGGRO, FOLLOWER } from '../systems/balance.js';
 import { loadSave, updateSave } from '../systems/save.js';
 import { sfx, loop, stopAllLoops, music } from '../systems/sfx.js';
 import { PLAYER_SPRITE, PLAYER_WALK, FACING_OFFSET, ZOMBIE_SPRITE, zombieLooks, SURFACES, PRIYA_SPRITE, PICKUP_ART, MOVE_DIRS, PLAYER_MOVE } from '../data/assets.js';
@@ -61,7 +61,8 @@ export default class GameScene extends Phaser.Scene {
     this.pickups = [];
     for (const p of PICKUPS) this.addPickup(p.type, p.x, p.y);
     for (const f of STORY_FILES) this.addPickup('file', f.x, f.y, f);
-    this.priya = { x: PRIYA.x, y: PRIYA.y, r: 13, angle: Math.PI / 2, moveAng: Math.PI / 2, bestD: Infinity, stuckT: 0, fireCd: 0, flash: 0 };
+    this.priya = { x: PRIYA.x, y: PRIYA.y, r: 13, angle: Math.PI / 2, moveAng: Math.PI / 2, bestD: Infinity, stuckT: 0, fireCd: 0, flash: 0,
+      hp: FOLLOWER.hp, maxHp: FOLLOWER.hp, inv: 0, turnT: 0 };
     // Priya: rendered frames if public/assets/sprites/priya_*.png exist, else the drawn sprite
     const nFr = (a) => { let n = 0; while (this.textures.exists(`priya_${a}_${n}`)) n++; return n; };
     this.priyaFrames = { idle: nFr('idle'), walk: nFr('walk'), armedIdle: nFr('armed_idle'), armed: Object.fromEntries(MOVE_DIRS.map((d) => [d, nFr('armed_' + d)])) };
@@ -389,8 +390,9 @@ export default class GameScene extends Phaser.Scene {
     this.G.kills++; this.G.scrap += t.scrap;
     this.floatText(z.x, z.y - 18, `+${t.scrap} scrap`);
     this.fx.blood.explode(16, z.x, z.y); this.fx.green.explode(6, z.x, z.y);
-    this.addDecal(z.x, z.y, z.r); sfx(z.type === 'brute' ? 'brute_die' : 'die');
+    this.addDecal(z.x, z.y, z.r); sfx(z.type === 'brute' || z.type === 'boss' ? 'brute_die' : 'die');
     if (z.type === 'brute') this.cameras.main.shake(160, 0.006);
+    if (z.type === 'boss') { this.cameras.main.shake(300, 0.012); this.banner('SHE\'S AT PEACE', `+${t.scrap} scrap`, 2.6); }
     this.dropCorpse(z);
     if (!this.G.scatterDropped && this.G.kills >= SCATTER_KILLS) {
       this.G.scatterDropped = true;
@@ -520,7 +522,7 @@ export default class GameScene extends Phaser.Scene {
           const dx = b.x - z.x, dy = b.y - z.y;
           if (dx * dx + dy * dy < (z.r + 4) * (z.r + 4)) {
             z.hp -= b.dmg; z.flash = 0.08; b.life = 0; this.wake(z);
-            const kb = z.type === 'brute' ? b.kb * 0.3 : b.kb, bs = Math.hypot(b.vx, b.vy) || 1;
+            const kb = z.type === 'brute' || z.type === 'boss' ? b.kb * 0.3 : b.kb, bs = Math.hypot(b.vx, b.vy) || 1;
             z.x += (b.vx / bs) * kb; z.y += (b.vy / bs) * kb;
             this.fx.blood.explode(5, b.x, b.y); sfx('hit');
             if (z.hp <= 0) this.killZombie(z);
@@ -562,6 +564,12 @@ export default class GameScene extends Phaser.Scene {
       if (z.losT <= 0) { z.losT = rand(0.15, 0.3); z.los = dp < 320 && lineClear(z.x, z.y, p.x, p.y, z.r - 2, this.solids); }
       let tx = p.x, ty = p.y;
       if (!z.los && dp > 50) { const w = this.nav.step(z.x, z.y); if (w) { tx = w.x; ty = w.y; } }
+      const pr = this.priya;
+      if (this.G.priya === 'following') {   // the follower is fair game when she is the closer one
+        const dq = Math.hypot(pr.x - z.x, pr.y - z.y);
+        if (dq < dp && dq < FOLLOWER.hunted && lineClear(z.x, z.y, pr.x, pr.y, z.r - 2, this.solids)) { tx = pr.x; ty = pr.y; }
+        if (dq < z.r + pr.r + 3 && z.hitCd <= 0 && pr.inv <= 0) this.hurtFollower(z);
+      }
       const dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
       z.x += (dx / d) * z.speed * dt; z.y += (dy / d) * z.speed * dt;
       const diff = Phaser.Math.Angle.Wrap(Math.atan2(dyp, dxp) - z.face);
@@ -590,13 +598,56 @@ export default class GameScene extends Phaser.Scene {
       const dx = a.x - p.x, dy = a.y - p.y, rr = a.r + p.r, d2 = dx * dx + dy * dy;
       if (d2 < rr * rr && d2 > 1e-4) { const d = Math.sqrt(d2); a.x += (dx / d) * (rr - d); a.y += (dy / d) * (rr - d); }
     }
+    if (this.G.priya === 'following') for (const a of zs) {
+      if (a.spawnT > 0 || a.hp <= 0) continue;
+      const pr = this.priya, dx = a.x - pr.x, dy = a.y - pr.y, rr = a.r + pr.r, d2 = dx * dx + dy * dy;
+      if (d2 < rr * rr && d2 > 1e-4) { const d = Math.sqrt(d2); a.x += (dx / d) * (rr - d); a.y += (dy / d) * (rr - d); }
+    }
     for (const z of zs) if (z.spawnT <= 0 && z.hp > 0) collideCircle(z, this.solids);
     this.zombies = zs.filter((z) => z.hp > 0);
     return false;
   }
 
+  hurtFollower(z) {
+    const pr = this.priya;
+    pr.hp -= z.dmg; z.hitCd = 0.9; pr.inv = 0.35;
+    this.fx.red.explode(8, pr.x, pr.y);
+    this.floatText(pr.x, pr.y - 26, '-' + z.dmg, '#ff9b9b');
+    sfx('hurt', 0.6);
+    if (pr.hp <= pr.maxHp * 0.5 && pr.hp > 0) this.bark('priyaHurt');
+    if (pr.hp > 0) return;
+    pr.hp = 0;
+    this.G.priya = 'turning'; pr.turnT = FOLLOWER.turnTime;
+    this.priyaTag.setText('PRIYA').setColor('#ff6b6b');
+    this.fx.blood.explode(24, pr.x, pr.y); this.addDecal(pr.x, pr.y, 18);
+    this.bark('priyaDown');
+    this.banner('PRIYA IS DOWN', 'She is turning…', 2.2);
+  }
+  // she rises as the boss zombie
+  turnFollower() {
+    const pr = this.priya, G = this.G;
+    G.priya = 'turned'; G.followerArmed = false;
+    this.priyaSpr.setVisible(false); this.priyaTag.setVisible(false);
+    this.addZombie('boss', pr.x, pr.y, 'boss', 0, true);
+    const z = this.zombies[this.zombies.length - 1];
+    z.spawnT = 0.7; z.boss = true;
+    this.fx.red.explode(30, pr.x, pr.y);
+    this.cameras.main.shake(260, 0.01);
+    sfx('brute_die', 0.8);
+    this.banner('PRIYA HAS TURNED', 'Put her down', 2.8);
+  }
+
   updatePriya(dt) {
     const pr = this.priya, p = this.p, G = this.G;
+    pr.inv -= dt;
+    if (G.priya === 'turned') return;
+    if (G.priya === 'turning') {   // lying where she fell, twitching red
+      pr.turnT -= dt;
+      this.priyaSpr.setTint(Math.floor(this.elapsed * 8) % 2 ? 0xff5050 : 0xffffff).setPosition(pr.x, pr.y).setRotation(pr.angle + Math.sin(this.elapsed * 30) * 0.05);
+      this.priyaTag.setPosition(pr.x, pr.y - 30).setAlpha(0.6 + 0.4 * Math.sin(this.elapsed * 10));
+      if (pr.turnT <= 0) this.turnFollower();
+      return;
+    }
     if (G.priya === 'hiding') {
       if (Math.hypot(p.x - pr.x, p.y - pr.y) < 110) {
         G.priya = 'following';
@@ -692,7 +743,8 @@ export default class GameScene extends Phaser.Scene {
       k.spr.setY(k.y + bob);
       k.glow.setScale(0.8 + 0.12 * Math.sin(this.elapsed * 4 + k.phase));
       if (Math.hypot(k.x - p.x, k.y - p.y) >= k.r + p.r) continue;
-      if (k.type === 'health' && p.hp >= p.maxHp) continue;
+      const prNear = this.G.priya === 'following' && Math.hypot(this.priya.x - p.x, this.priya.y - p.y) < FOLLOWER.healRange;
+      if (k.type === 'health' && p.hp >= p.maxHp && !(prNear && this.priya.hp < this.priya.maxHp)) continue;
       this.removePickup(k); sfx({ keycard: 'keycard', scatter: 'weapon_pickup', rapid: 'powerup', health: 'powerup' }[k.type] || 'pickup');
       const fxKey = { keycard: 'cyan', health: 'red', scatter: 'purple', file: 'spark', rapid: 'spark', sidearm: 'cyan' }[k.type];
       this.fx[fxKey].explode(22, k.x, k.y);
@@ -707,6 +759,7 @@ export default class GameScene extends Phaser.Scene {
       } else if (k.type === 'health') {
         const h = Math.min(50, p.maxHp - p.hp); p.hp += h;
         this.floatText(k.x, k.y - 20, `+${h} HP`, '#7dff8a');
+        if (prNear) { const pr = this.priya, hq = Math.min(50, pr.maxHp - pr.hp); pr.hp += hq; if (hq) this.floatText(pr.x, pr.y - 26, `+${hq}`, '#7fe3d6'); }
         this.banner('HEALTH PACK', `+${h} HP`, 1.8);
       } else if (k.type === 'rapid') {
         p.rapid = 15; this.banner('RAPID FIRE!', '15 seconds of pure office rage', 2);
@@ -743,7 +796,7 @@ export default class GameScene extends Phaser.Scene {
       if (threat === 2) break;
       if (z.hp <= 0 || z.spawnT > 0 || !z.awake) continue;
       const d = Math.hypot(z.x - p.x, z.y - p.y);
-      if (z.type === 'brute' && d < 520) threat = 2; else if (d < 430) threat = 1;
+      if ((z.type === 'brute' || z.type === 'boss') && d < 520) threat = 2; else if (d < 430) threat = 1;
     }
     const want = ['music_calm', 'music_combat', 'music_boss'][threat], rank = { music_calm: 0, music_combat: 1, music_boss: 2 };
     if (rank[want] >= rank[M.state]) { M.state = want; M.hold = 5; }
@@ -876,7 +929,14 @@ export default class GameScene extends Phaser.Scene {
       const ca = Math.cos(pr.angle), sa = Math.sin(pr.angle), mu = PRIYA_SPRITE.muzzle + 10, ms = PRIYA_SPRITE.muzzleSide;
       f.fillStyle(0xbff7ef).fillCircle(pr.x + ca * mu - sa * ms, pr.y + sa * mu + ca * ms, 5);
     }
-    for (const z of this.zombies) if (z.type === 'brute' && z.hp < z.maxHp && z.spawnT <= 0) {
+    for (const z of this.zombies) if (z.type === 'boss' && z.spawnT <= 0) {   // red glow under the turned follower
+      f.fillStyle(0xff2020, 0.10 + 0.06 * Math.sin(this.elapsed * 6)).fillCircle(z.x, z.y, 58);
+    }
+    if (this.G.priya === 'following' && pr.hp < pr.maxHp) {
+      f.fillStyle(0x000000, 0.6).fillRect(pr.x - 18, pr.y - 44, 36, 4);
+      f.fillStyle(pr.hp > 50 ? 0x7fe3d6 : pr.hp > 25 ? 0xffc04a : 0xff5050).fillRect(pr.x - 18, pr.y - 44, (36 * pr.hp) / pr.maxHp, 4);
+    }
+    for (const z of this.zombies) if ((z.type === 'brute' || z.type === 'boss') && z.hp < z.maxHp && z.spawnT <= 0) {
       f.fillStyle(0x000000, 0.6).fillRect(z.x - 20, z.y - z.r - 12, 40, 5);
       f.fillStyle(0xdd3333).fillRect(z.x - 20, z.y - z.r - 12, (40 * z.hp) / z.maxHp, 5);
     }

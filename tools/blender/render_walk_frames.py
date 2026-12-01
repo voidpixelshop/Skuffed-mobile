@@ -20,6 +20,7 @@ if os.environ.get('STRIDE'):   # e.g. STRIDE=1 for sideways steps, which the for
     STRIDE = {k: 1 + (v - 1) * float(os.environ['STRIDE']) for k, v in STRIDE.items()}
 argv = sys.argv[sys.argv.index("--") + 1:]
 CHAR, CLIP, GUN, OUT = argv[:4]
+OUT = os.path.abspath(OUT)   # Blender resolves a relative path against the .blend, not the shell folder
 N = int(argv[4]) if len(argv) > 4 else 8
 ORTHO = float(argv[5]) if len(argv) > 5 else 1.497
 NAME = argv[6] if len(argv) > 6 else 'player_walk_'

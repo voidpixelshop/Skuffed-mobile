@@ -111,6 +111,8 @@ export const BARKS = {
   priya:      { who: 'PRIYA', gesture: 'talk', text: "The keycard's in the rack aisle. Please, get me out of here. I'll follow you." },
   keycard:    { who: 'MAYA',  gesture: 'nod', text: "Clearance level 4. That's your way into the Hub, west side." },
   hack:       { who: 'MAYA',  gesture: 'angry', text: 'The uplink is loud and every one of them can hear it. Hold that zone.' },
+  priyaHurt:  { who: 'PRIYA', gesture: 'shake', text: "I'm hit! Rook, get them off me!" },
+  priyaDown:  { who: 'MAYA',  gesture: 'shake', text: "Priya's down... Rook, she's turning. Don't let her get close." },
   hackPriya:  { who: 'PRIYA', gesture: 'nod', text: 'Let me patch in. I can speed that uplink up.' },
   priyaArmed: { who: 'PRIYA', gesture: 'shrug', text: "I've never fired one of these. Aim where you want them and I'll shoot there too." },
   lowhp:      { who: 'MAYA',  gesture: 'shake', text: "Rook, you're bleeding out. There's a med kit in the breakroom." },

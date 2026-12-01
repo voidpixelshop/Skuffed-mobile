@@ -146,7 +146,8 @@ export default class HudScene extends Phaser.Scene {
     const pills = [];
     if (G.keycard) pills.push(['▣ KEYCARD', '#66ffff']);
     if (p.rapid > 0) pills.push([`⚡ RAPID FIRE ${Math.ceil(p.rapid)}s`, '#ffab2e']);
-    if (G.priya === 'following') pills.push(['♥ PRIYA WITH YOU', '#7fe3d6']);
+    if (G.priya === 'following') pills.push([`♥ PRIYA ${Math.ceil(this.gs.priya.hp)}%`, this.gs.priya.hp > 50 ? '#7fe3d6' : this.gs.priya.hp > 25 ? '#ffc04a' : '#ff6b6b']);
+    else if (G.priya === 'turning' || G.priya === 'turned') pills.push(['✖ PRIYA TURNED', '#ff6b6b']);
     if (G.files.length) pills.push([`✉ FILES ${G.files.length}/${STORY_FILES.length}`, '#ffe08a']);
     let y2 = top + 82;
     this.pills.forEach((tx, i) => {

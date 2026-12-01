@@ -76,7 +76,7 @@ export const walkFrames = () => files.filter((f) => f.startsWith(PLAYER_WALK.pre
 // `stride` is world px travelled per walk loop (sets how fast the legs move at a zombie's speed).
 export const ZOMBIE_SPRITE = {
   dir: 'sprites/zombie/', worldSize: 104 * 2.4 / 1.497, dieTime: 0.55, corpseTime: 6, fadeTime: 1.2,
-  types: { walker: { scale: 1, stride: 95 }, runner: { scale: 1, stride: 140 }, brute: { scale: 1.15, stride: 95 } },
+  types: { walker: { scale: 1, stride: 95 }, runner: { scale: 1, stride: 140 }, brute: { scale: 1.15, stride: 95 }, boss: { scale: 1.4, stride: 150 } },
 };
 // { walker: [ { id: 'walker_1', walk: [files], die: [files] }, ... ], ... } for every look on disk
 export function zombieLooks() {
