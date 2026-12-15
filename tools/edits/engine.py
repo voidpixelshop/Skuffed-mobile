@@ -185,7 +185,7 @@ def build(name, shots, texts=(), music=None, music_gain=0.8, duck=(), only=(), w
         # Sized to stay under the 32 MB per-file limit of an artifact page: verticals at 1080x1920,
         # the long-form cut at 720p (set SKUFFED_FULL=1 to keep it at 1080p for a direct upload).
         if wide and not os.environ.get("SKUFFED_FULL"):
-            fc = fc[:-3] + ",scale=1280:720:flags=lanczos[v]"
+            fc = fc.replace("[v]", ",scale=1280:720:flags=lanczos[v]", 1)
             rate = ["-crf", "24", "-maxrate", "850k", "-bufsize", "3400k", "-preset", "slow", "-b:a", "128k"]
         else:
             rate = ["-crf", "21", "-maxrate", "4200k", "-bufsize", "8400k", "-preset", "medium", "-b:a", "192k"]
