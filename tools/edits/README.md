@@ -1,0 +1,37 @@
+# Skuffed video edits
+
+Scripts that cut the Skuffed Latest clips into character edits, funny compilations
+and a long-form 16:9 video. They need `ffmpeg`, Python 3 and `numpy`; nothing is
+re-rendered in Blender.
+
+| File | What it makes |
+| --- | --- |
+| `characters.py` | One beat-synced edit per character: spoken hook, name slam on the drop, cuts on the beat |
+| `compilations.py` | Three compilations under a minute (`v1`, `v2`, `v3`) with a counter and progress bar |
+| `longform.py` | The 16:9 chapter cut, vertical clips over a blurred fill, plus `longform_chapters.txt` |
+| `versus.py` | 3D vs original split screen (needs the original clip as a file) |
+| `beat.py` | The backing beats, synthesized from scratch so they are free to post |
+| `engine.py` | Shared ffmpeg plumbing: shots, captions, music mix |
+| `words.json` | Word timings for the spoken clips, used for captions |
+
+## Run it
+
+Put the source clips in `clips/` (same file names as on the Skuffed Latest pages) and
+`Anton.ttf` and `Bangers.ttf` (Google Fonts, OFL) in `fonts/`, then:
+
+```bash
+python3 characters.py            # or: python3 characters.py gavin tim
+python3 compilations.py          # or: python3 compilations.py v1
+python3 longform.py              # SKUFFED_FULL=1 keeps it at 1080p
+python3 versus.py original.mp4 ours.mp4 out.mp4 "WHICH ONE'S BETTER?"
+```
+
+Videos land in `out/`. `SKUFFED_CLIPS`, `SKUFFED_FONTS` and `SKUFFED_OUT` point the
+scripts at other folders.
+
+## Adding a clip or a character
+
+- A new clip with speech needs its word timings in `words.json` for captions.
+- Clips with a "Frame 123" counter in the corner go in `FRAME_COUNTER` in `engine.py`.
+- A character is one entry in `CAST` in `characters.py`: the hook line, a name-card shot
+  and a pool of twelve moments (clip, start, zoom, centre x, centre y, speed).
