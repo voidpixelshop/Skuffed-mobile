@@ -29,6 +29,9 @@ MEAN_DB = {
     "1_rain_cliff_v1": -30.3, "1_tim_the_knight_take_1": -26.4, "1_trio_dance_v3": -17.8,
     "1_tyrell_new_track_take_1": -24.3, "1_tyrells_dad_new_hit_single_take_1": -25.4,
     "2_rig_tools_stunt_finale_v7": -34.2,
+    # Skuffed Latest 3 and 4, as uploaded (captions and a title are already burned in)
+    "yt_pick_a_card": -14.1, "yt_bleeped_commercial": -14.9, "yt_media_day": -17.2, "yt_burger_truck": -14.4,
+    "yt_rex_kwon_do": -27.9, "yt_slow_friend": -17.3, "yt_worst_detective": -11.3,
 }
 TARGET_DB = -17.0
 
@@ -143,12 +146,14 @@ def _drawtext(items, tmp):
     return parts
 
 
-def build(name, shots, texts=(), music=None, music_gain=0.8, duck=(), only=(), wide=False, extra_vf=(), bar=False):
+def build(name, shots, texts=(), music=None, music_gain=0.8, duck=(), only=(), wide=False, extra_vf=(), bar=False,
+          wide_kbps=850):
     """Render `shots`, join them, add `texts` and `music`, write OUT/name.mp4.
 
     duck: (t0, t1) windows where the music drops under a voice.
     only: if given, the music plays in these (t0, t1) windows and nowhere else.
     bar: draw a progress bar along the top edge.
+    wide_kbps: video bitrate cap of the 720p long-form encode.
     """
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
@@ -186,7 +191,7 @@ def build(name, shots, texts=(), music=None, music_gain=0.8, duck=(), only=(), w
         # the long-form cut at 720p (set SKUFFED_FULL=1 to keep it at 1080p for a direct upload).
         if wide and not os.environ.get("SKUFFED_FULL"):
             fc = fc.replace("[v]", ",scale=1280:720:flags=lanczos[v]", 1)
-            rate = ["-crf", "24", "-maxrate", "850k", "-bufsize", "3400k", "-preset", "slow", "-b:a", "128k"]
+            rate = ["-crf", "24", "-maxrate", f"{wide_kbps}k", "-bufsize", f"{wide_kbps * 4}k", "-preset", "slow", "-b:a", "128k"]
         else:
             rate = ["-crf", "21", "-maxrate", "4200k", "-bufsize", "8400k", "-preset", "medium", "-b:a", "192k"]
         cmd += ["-filter_complex", fc, "-map", "[v]", "-map", amap, "-c:v", "libx264", *rate,

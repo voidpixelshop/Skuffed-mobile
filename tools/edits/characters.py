@@ -14,9 +14,12 @@ GAVIN, DYLAN, TIM = "1_gavin_chair_and_window_v4", "1_dylan_rainy_day_take_1", "
 TYRELL, DAD = "1_tyrell_new_track_take_1", "1_tyrells_dad_new_hit_single_take_1"
 TRIO, BED, DIE, COP = "1_trio_dance_v3", "1_bedroom_dance_v1", "1_but_did_you_die_v1", "2_pulled_over_v1"
 FACE, STUNT, CLIFF = "4_face_capture_gavin", "2_rig_tools_stunt_finale_v7", "1_rain_cliff_v1"
+REX, BURGER, CARD = "yt_rex_kwon_do", "yt_burger_truck", "yt_pick_a_card"
 
 # name: colour, bpm, bass root (Hz), hook (clip, start, length, first word, last word),
 # name-card shot, then the pool: (clip, start, zoom, centre x, centre y, speed)
+# A hook with first word == last word gets no captions (the clip has its own burned in).
+# The yt_ clips are zoomed 1.6x with centre y .33, which crops their captions and title away.
 CAST = {
     "gavin": dict(
         label="GAVIN", color="0x35E0C8", bpm=150, root=49.0, hook=(GAVIN, 0.9, 2.2, 0, 7),
@@ -53,6 +56,13 @@ CAST = {
               (DAD, 8.2, 2.0, .5, .6, 1), (DAD, 9.6, 1.2, .5, .25, 1), (DAD, 11.0, 1.8, .5, .1, 1),
               (DAD, 12.0, 1.0, .5, .3, .5), (DAD, 13.3, 1.4, .5, .15, 1), (DAD, 15.0, 1.0, .5, .3, 1),
               (DAD, 16.4, 1.9, .5, .55, 1), (DAD, 17.4, 1.3, .5, .2, 1), (DAD, 14.2, 1.6, .5, .15, 1)]),
+    "rico": dict(
+        label="RICO", color="0xFF3D7F", bpm=150, root=43.7, hook=(BURGER, 48.4, 2.3, 0, 0),
+        card=(REX, 72.2, 1.6, 0.5, 0.33),
+        pool=[(REX, 43.0, 1.6, .75, .33, 1), (BURGER, 2.2, 1.6, .5, .33, 1), (CARD, 6.6, 1.6, .5, .33, 1),
+              (REX, 60.3, 1.6, .7, .33, 1), (BURGER, 46.2, 1.7, .5, .33, 1), (REX, 82.2, 1.6, .5, .33, 1),
+              (CARD, 8.0, 1.6, .5, .33, 1), (REX, 68.5, 1.6, .5, .33, 1), (BURGER, 12.2, 1.6, .5, .33, 1),
+              (REX, 90.5, 1.6, .5, .33, .5), (BURGER, 38.6, 1.7, .5, .33, 1), (REX, 88.2, 1.6, .5, .33, 1)]),
 }
 
 
@@ -74,7 +84,8 @@ def make(name):
     music = os.path.join(OUT, f"_beat_{name}.wav")
     make_beat(music, bpm=c["bpm"], total=dur, drop=hdur, root=c["root"], seed=len(name))
     texts = [text(0, hdur, "POV: YOU WALKED IN ON", 230, 64), text(0, hdur, c["label"], 310, 96, c["color"])]
-    texts += words_to_caps(WORDS[hclip][w0:w1], -hss, 1180, 104, 3, fix=FIX, until=hdur)
+    if w1 > w0:
+        texts += words_to_caps(WORDS[hclip][w0:w1], -hss, 1180, 104, 3, fix=FIX, until=hdur)
     size = 330 if len(c["label"]) < 8 else 170
     texts.append(text(hdur, hdur + 2 * beat, c["label"], 800, size, c["color"], "Bangers", 12))
     texts.append(text(hdur + 2 * beat, dur - 4 * beat, c["label"], 190, 84, c["color"], "Bangers", 6))

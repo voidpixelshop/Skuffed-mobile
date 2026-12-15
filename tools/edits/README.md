@@ -35,3 +35,12 @@ scripts at other folders.
 - Clips with a "Frame 123" counter in the corner go in `FRAME_COUNTER` in `engine.py`.
 - A character is one entry in `CAST` in `characters.py`: the hook line, a name-card shot
   and a pool of twelve moments (clip, start, zoom, centre x, centre y, speed).
+
+## Skuffed Latest 3 and 4
+
+`latest34.py` cuts the sketches that came from the YouTube uploads (the `yt_*` clips: Rex Kwon Do,
+Pick a card, Bleeped commercial, Worst detective, Burger truck, Slow friend, Media day).
+These already have captions and a title burned in, so dialogue shots stay at full frame.
+
+    python3 latest34.py                  # everything
+    python3 latest34.py rex detective    # one or more of: detective rex slow burger compilation rico longform
