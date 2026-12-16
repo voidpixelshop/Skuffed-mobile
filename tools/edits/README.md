@@ -50,3 +50,10 @@ These already have captions and a title burned in, so dialogue shots stay at ful
 `PLAYBOOK.md` sums up what the channel analytics say works; `playbook.py` holds the same rules as
 numbers. `python3 latest34.py jokes` cuts one-joke Shorts (8–15 s, no end card) and checks each one
 against the playbook.
+
+## Review deck
+
+`review/index.html` is the swipe page ("Skuffed review" artifact). Every finished video goes in it as a
+small preview (540 px wide, `v/<id>.mp4` + `.jpg`) listed in `queue.json`. Swipes are saved to the
+page's database as `verdicts/<id>` = `{verdict: approve | reject | remake, note, at}`; reviewed videos
+drop out of the deck. Approved videos get scheduled with `schedule.py`; remakes come back into the deck.
