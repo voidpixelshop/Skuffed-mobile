@@ -12,6 +12,14 @@ From YouTube Studio, 17 Sep - 15 Dec 2026 (top 60 videos, 123k views):
 import json
 import subprocess
 
+# The owner's standard (16 Dec 2026 review): what passes and what was dropped. See PLAYBOOK.md.
+STANDARD = {
+    "approved": ["1_paycheck_v1", "1_spn_serious_show_v1", "l34_compilation_8_sketches"],
+    "make": ["scene_remake", "numbered_compilation"],
+    "dropped_formats": ["recut_of_posted_sketch", "character_beat_edit", "sketch_highlight", "longform_compilation"],
+    "title_card": "caps title at the top, optional one-line relatable subtitle, captions at the bottom",
+}
+
 SHORT_MIN, SHORT_MAX = 8.0, 15.0     # sweet spot for reach
 FULL_SKETCH_MAX = 120.0              # full sketches are the "share" piece, keep them under 2 min
 HOOK_TEXT_LEN = 1.5                  # on-screen hook, seconds; the first line of dialogue is the real hook
