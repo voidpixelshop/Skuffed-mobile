@@ -39,3 +39,16 @@ Names people search (Rex Kwon Do, IShowSpeed, Shaggy) are what bring the 4% sear
 
 Swipe-away rate per Short needs the vidIQ browser extension signed in to YouTube Studio.
 It is the best test of which openings work; pull it once a month and compare.
+
+## When to post (US Central)
+
+From vidIQ on 16 Dec 2026: subscriber activity by hour, views by day, and the upload times of the last 50 videos.
+
+- **Post every day.** With no uploads from 5 Nov to 7 Dec, views fell from about 3,000 a day to about 25.
+- **Two a day at most, at least 4 hours apart.** Of five Shorts posted 15 minutes apart on 15 Dec, two got 2 and 12 views.
+- **About an hour before the day's subscriber peak.** Activity peaks every afternoon around 3–5 pm,
+  highest on Saturday (3–6 pm) and Tuesday (3–9 pm). Put the strongest video of the week on Saturday at 3 pm.
+- Upload hour and weekday on their own barely changed results (medians 1,100–1,500 views in every slot),
+  so a missed slot matters less than a missed day.
+
+`python3 schedule.py` prints the two best slots for each weekday; `schedule.plan()` lays a list of videos onto them.
