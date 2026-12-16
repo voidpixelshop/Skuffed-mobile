@@ -44,3 +44,9 @@ These already have captions and a title burned in, so dialogue shots stay at ful
 
     python3 latest34.py                  # everything
     python3 latest34.py rex detective    # one or more of: detective rex slow burger compilation rico longform
+
+## Playbook
+
+`PLAYBOOK.md` sums up what the channel analytics say works; `playbook.py` holds the same rules as
+numbers. `python3 latest34.py jokes` cuts one-joke Shorts (8–15 s, no end card) and checks each one
+against the playbook.

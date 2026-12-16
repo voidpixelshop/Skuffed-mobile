@@ -54,9 +54,11 @@ class Reel:
             self.add(clip, ss, dur, speak=(a, b), counted=(i == 0), label=name, zoom=z, cx=.5, cy=.14)
         self.texts.append(text(t0, self.t, header, 250, 60))
 
-    def finish(self, name, hook, music=None, hook_y=280, **kw):
+    def finish(self, name, hook, music=None, hook_y=280, hook_len=2.4, bar=True, **kw):
         n = self.items
-        texts = [text(0, 2.4, hook[0], hook_y, 112, "0xFFD23F"), text(0, 2.4, hook[1], hook_y + 135, 74)]
+        texts = [text(0, hook_len, hook[0], hook_y, 112, "0xFFD23F")]
+        if hook[1]:
+            texts.append(text(0, hook_len, hook[1], hook_y + 135, 74))
         for it in self.texts:
             if isinstance(it, tuple):
                 texts.append(text(it[1], it[2], f"{it[3]}/{n}", 130, 66, x=60))
@@ -66,7 +68,7 @@ class Reel:
             music = os.path.join(OUT, f"_thuds_{name}.wav")
             make_thuds(music, self.cuts[1:], self.t)
             kw.setdefault("music_gain", 0.7)
-        return build(name, self.shots, texts, music=music, bar=True, **kw)
+        return build(name, self.shots, texts, music=music, bar=bar, **kw)
 
 
 def outro(r):
