@@ -33,6 +33,9 @@ video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 .info{padding:10px 14px 12px}
 .info h2{margin:0;font-size:18px;line-height:1.2;font-weight:800}
 .info p{margin:3px 0 0;color:var(--dim);font-size:13.5px}
+.plan{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:8px 10px;border-radius:10px;background:#35e0a014;color:var(--ok);font-size:13.5px;font-weight:600}
+.plan button{min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#2b3029;color:var(--ink);font:600 13px Archivo,sans-serif;cursor:pointer;flex:none}
+.det dl{margin:0;display:grid;gap:10px;max-height:60vh;overflow:auto}.det dt{font-size:12.5px;color:var(--dim);font-weight:600}.det dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
 .tag{display:inline-block;background:#ffd23f22;color:var(--y);border-radius:6px;padding:1px 7px;font-size:12.5px;font-weight:600;margin-right:6px}
 #acts{display:flex;justify-content:center;align-items:center;gap:18px;padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
 #acts button{width:64px;height:64px;border-radius:50%;border:0;font:800 26px/1 Archivo,sans-serif;cursor:pointer;display:grid;place-items:center;background:#22261f}
@@ -70,6 +73,7 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid #3a413
   <div><button id="bRe" aria-label="Send for remake" title="Remake (↑)">↻</button><small>Remake</small></div>
   <div><button id="bOk" aria-label="Good to go" title="Good to go (→)">✓</button><small>Post it</small></div>
 </div>
+<div class="sheet det" id="det" role="dialog" aria-modal="true" aria-labelledby="detH"><form id="detF"><h3 id="detH">Post plan</h3><dl id="detL"></dl><div class="row"><button class="go">Close</button></div></form></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shH">
   <form id="shF">
     <h3 id="shH">What should change?</h3>
@@ -105,7 +109,12 @@ function makeCard(q){
   const info=document.createElement("div");info.className="info";
   const h=document.createElement("h2");h.textContent=q.name;
   const p=document.createElement("p");const tg=document.createElement("span");tg.className="tag";tg.textContent=q.kind+" · "+fmt(q.dur);p.append(tg,q.title);
-  info.append(h,p);c.append(box,info);
+  info.append(h,p);
+  if(q.plan){const pl=document.createElement("div");pl.className="plan";const w=document.createElement("span");
+    w.textContent="Right swipe schedules it: "+q.plan.when+" · "+q.plan.where;const b=document.createElement("button");b.textContent="Details";
+    b.addEventListener("pointerdown",e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();openDet(q)};pl.append(w,b);info.append(pl)}
+  else if(q.ask){const pl=document.createElement("div");pl.className="plan";pl.textContent=q.ask;info.append(pl)}
+  c.append(box,info);
   c._v=v;c._tap=tap;c._st=st;c._q=q;
   return c;
 }
@@ -149,6 +158,12 @@ async function undo(){
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(verdicts))}catch(e){}}
 function warn(t){const w=$("#warn");w.textContent=t;w.style.display="block"}
+// post plan details
+const det=$("#det"),detL=$("#detL");
+function openDet(q){detL.innerHTML="";const P=q.plan;
+  [["When",P.when],["Where",P.where],["YouTube title",P.title],["Description",P.desc],["Tags",(P.tags||[]).join(", ")],["TikTok caption",P.tiktok],["AI label",P.ai]].forEach(([k,v])=>{if(!v)return;const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;detL.append(dt,dd)});
+  det.classList.add("on")}
+$("#detF").addEventListener("submit",e=>{e.preventDefault();det.classList.remove("on")});
 // remake sheet
 const sheet=$("#sheet"),note=$("#note"),chips=$("#chips");let picked=new Set();
 CHIPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{picked.has(t)?picked.delete(t):picked.add(t);b.classList.toggle("on")};chips.append(b)});
@@ -157,7 +172,7 @@ function closeSheet(){sheet.classList.remove("on");const c=cards[0];if(c){c.styl
 $("#shX").onclick=closeSheet;
 $("#shF").addEventListener("submit",e=>{e.preventDefault();const n=[...picked].join(", ")+(picked.size&&note.value.trim()?". ":"")+note.value.trim();sheet.classList.remove("on");decide("remake",n)});
 $("#bOk").onclick=()=>decide("approve");$("#bNo").onclick=()=>decide("reject");$("#bRe").onclick=openSheet;$("#bUndo").onclick=undo;
-addEventListener("keydown",e=>{if(sheet.classList.contains("on")){if(e.key==="Escape")closeSheet();return}
+addEventListener("keydown",e=>{if(det.classList.contains("on")){if(e.key==="Escape")det.classList.remove("on");return}if(sheet.classList.contains("on")){if(e.key==="Escape")closeSheet();return}
   if(e.key==="ArrowRight")decide("approve");else if(e.key==="ArrowLeft")decide("reject");else if(e.key==="ArrowUp"||e.key==="r")openSheet();else if(e.key==="u")undo();
   else if(e.key===" "&&cards[0]){e.preventDefault();const v=cards[0]._v;v.muted=false;cards[0]._tap.hidden=true;v.paused?v.play():v.pause()}});
 // load

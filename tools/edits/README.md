@@ -57,3 +57,10 @@ against the playbook.
 small preview (540 px wide, `v/<id>.mp4` + `.jpg`) listed in `queue.json`. Swipes are saved to the
 page's database as `verdicts/<id>` = `{verdict: approve | reject | remake, note, at}`; reviewed videos
 drop out of the deck. Approved videos get scheduled with `schedule.py`; remakes come back into the deck.
+
+## Subscribe end card (not wired into the Shorts yet)
+
+`endcard/subscribe_card.py` builds a 4.5 s Blender end card (bronze, platinum, onyx, diamond play
+button that hops on three footstep thuds, then SUBSCRIBE with a ding). `endcard/card_sound.py`
+makes its sound, `endcard/make_card.sh` joins frames and sound, and `endcard/append_card.sh` puts it
+after a Short. Needs Blender, or `pip install bpy` (5.3, Python 3.13).
