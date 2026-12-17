@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skuffed posts</title>
+<meta name="claude:search" content="A posting desk for approved short videos. Each video shows a phone preview of how it will look on YouTube Shorts and TikTok next to its editable title, description, tags, caption, AI label and scheduled time. Tick the ones to post and press one button to send them for scheduling. Dark page with yellow accents; also called a content calendar or upload queue.">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101210;--card:#1a1d1a;--line:#2d332b;--ink:#f2f4ee;--dim:#a3ab9f;--y:#ffd23f;--ok:#35e0a0;--no:#ff5a4e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 18px}
+h1{margin:0;font:400 44px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;color:var(--y)}
+header p{margin:0;color:var(--dim);font-size:14.5px;max-width:62ch}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:8px max(4vw,16px) 0}
+button{font:700 14.5px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;background:#272c25;color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.go{background:var(--y);color:#111}
+button:disabled{opacity:.5;cursor:default}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 120px;display:grid;gap:18px}
+#warn{display:none;margin:8px max(4vw,16px) 0;background:#ff5a4e22;color:#ffb3ac;padding:8px 12px;border-radius:10px;font-size:14px}
+article{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:20px;background:var(--card);border-radius:18px;padding:16px;border:2px solid transparent}
+article.sel{border-color:var(--y)}
+article.locked .f{opacity:.7}
+.phone{position:relative;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000}
+.phone video{width:100%;height:100%;object-fit:cover;display:block}
+.ov{position:absolute;left:0;right:0;bottom:0;padding:40px 52px 12px 12px;background:linear-gradient(transparent,#000c);font-size:13px;line-height:1.3;pointer-events:none}
+.ov .who{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:5px}
+.ov .av{width:22px;height:22px;border-radius:50%;background:var(--y)}
+.ov .sub{background:#fff;color:#111;border-radius:999px;padding:1px 8px;font-size:11.5px}
+.ov .cap{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rail{position:absolute;right:8px;bottom:70px;display:grid;gap:14px;pointer-events:none}
+.rail i{display:block;width:30px;height:30px;border-radius:50%;background:#ffffff2e}
+.pv{display:flex;gap:6px;margin-top:8px}
+.pv button{min-height:36px;padding:0 12px;font-size:13px;flex:1}
+.pv button.on{background:var(--ink);color:#111}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:8px}
+.top h2{margin:0;font-size:21px;line-height:1.15;font-weight:800;flex:1}
+.pick{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;min-height:44px}
+.pick input{width:24px;height:24px;accent-color:var(--y)}
+.st{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:#2b3029}
+.st.submitted{background:#ffd23f33;color:var(--y)}.st.scheduled,.st.posted{background:#35e0a022;color:var(--ok)}.st.failed{background:#ff5a4e22;color:var(--no)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.f{display:grid;gap:4px}.f.w{grid-column:1/-1}
+label.l{font-size:12.5px;font-weight:700;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+label.l span.c{font-weight:600}
+label.l span.c.bad{color:var(--no)}
+input[type=text],input[type=datetime-local],textarea,select{width:100%;border-radius:10px;border:1.5px solid var(--line);background:#121411;color:var(--ink);font:16px/1.4 Archivo,sans-serif;padding:9px 10px}
+textarea{min-height:92px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer;font-size:14.5px}
+.chk input{width:20px;height:20px;accent-color:var(--y)}
+.ai{display:flex;flex-wrap:wrap;gap:8px}
+.ai button{min-height:38px;font-size:13.5px}
+.ai button.on.y{background:var(--y);color:#111}.ai button.on.n{background:var(--ink);color:#111}
+.ai.need button{box-shadow:inset 0 0 0 2px var(--no)}
+.hint{font-size:12.5px;color:var(--dim)}
+.search{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.search b{display:block;font-size:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.note{font-size:13.5px;color:var(--dim)}
+.note a{color:var(--y)}
+#bar{position:fixed;right:16px;bottom:16px;left:16px;display:flex;justify-content:flex-end;pointer-events:none}
+#bar div{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#1d211c;border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px #000a}
+#bar span{font-size:14px;color:var(--dim)}
+.sheet{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:5;padding:16px}
+.sheet.on{display:flex}
+.sheet form{width:min(100%,560px);max-height:90vh;overflow:auto;background:#1d211c;border-radius:18px;padding:18px}
+.sheet h3{margin:0 0 8px;font-size:20px}
+.sheet ol{padding-left:20px;margin:8px 0}.sheet li{margin:6px 0}
+.sheet .row{justify-content:flex-end;margin-top:14px}
+@media(max-width:760px){article{grid-template-columns:minmax(0,1fr)}.phone{max-width:300px;margin:0 auto}.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Skuffed posts</h1><p>Approved videos ready to schedule. Check how each will look, edit anything, tick the ones to post, then press the yellow button. Times are US Central.</p></header>
+<div class="tools"><button id="selAll">Select all drafts</button><button id="best">Fill best slots for selected</button></div>
+<div id="warn"></div>
+<main id="list"><p class="note" id="loading">Loading posts…</p></main>
+<div id="bar"><div><span id="selN">0 selected</span><button class="go" id="submit" disabled>Schedule selected</button></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shH"><form id="shF"><h3 id="shH">Schedule these?</h3><p class="note">Claude schedules them the next time you ask it to check Skuffed posts.</p><ol id="shL"></ol><p class="note" id="shW"></p><div class="row"><button type="button" id="shX">Cancel</button><button class="go" id="shGo">Send for scheduling</button></div></form></div>
+<script>
+{
+const $=s=>document.querySelector(s), list=$("#list");
+// best slots per weekday from the channel's subscriber activity (Mon..Sun), US Central hours
+const SLOTS={1:[14,8],2:[15,19],3:[15,7],4:[13,20],5:[14,10],6:[15,7],0:[8,12]};
+let db=null, posts={}, cfg={tiktokConnected:false}, view={}, timers={};
+const esc=s=>String(s??"");
+function warn(t){const w=$("#warn");w.textContent=t;w.style.display=t?"block":"none"}
+function fmtWhen(v){if(!v)return"no time set";const d=new Date(v+":00");if(isNaN(d))return v;
+  return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})+" CT"}
+function nextSlots(n,taken){const out=[];const d=new Date();d.setMinutes(0,0,0);
+  for(let i=0;i<60&&out.length<n;i++){const day=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);
+    for(const h of SLOTS[day.getDay()]){const t=new Date(day);t.setHours(h);if(t<=d)continue;
+      const v=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")+"T"+String(h).padStart(2,"0")+":00";
+      if(!taken.has(v.slice(0,10))){out.push(v);taken.add(v.slice(0,10));break}}}
+  return out}
+function save(id,data){posts[id]={...posts[id],...data};clearTimeout(timers[id]);
+  timers[id]=setTimeout(async()=>{try{if(db)await db.doc("posts/"+id).update(data)}catch(e){warn("Couldn't save a change. Check your connection and try again.")}},500)}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function field(label,input,count,wide){const f=el("div","f"+(wide?" w":""));const l=el("label","l");l.append(el("span","",label));
+  if(count){const c=el("span","c");l.append(c);const upd=()=>{const n=count(input.value);c.textContent=n[0];c.classList.toggle("bad",n[1])};input.addEventListener("input",upd);upd()}
+  f.append(l,input);return f}
+function card(id){
+  const p=posts[id], locked=p.status!=="draft", a=el("article");a.dataset.id=id;
+  a.classList.toggle("sel",!!p.selected&&!locked);a.classList.toggle("locked",locked);
+  // preview
+  const left=el("div"), ph=el("div","phone"), v=el("video");v.src=p.file;v.poster=p.poster;v.controls=true;v.playsInline=true;v.preload="none";v.loop=true;
+  const ov=el("div","ov"), who=el("div","who"), cap=el("div","cap"), rail=el("div","rail");
+  for(let i=0;i<4;i++)rail.append(el("i"));
+  const mode=view[id]||"yt";
+  who.append(el("span","av"),document.createTextNode(cfg.channel||"@skuffedframes"));
+  if(mode==="yt"){who.append(el("span","sub","Subscribe"));cap.textContent=p.yt.title.replace(/\s*#Shorts\s*$/i,"")}
+  else{cap.textContent=p.tt.caption}
+  ov.append(who,cap);ph.append(v,ov,rail);
+  const pv=el("div","pv");[["yt","YouTube"],["tt","TikTok"]].forEach(([k,t])=>{const b=el("button",k===mode?"on":"",t);b.type="button";b.onclick=()=>{view[id]=k;rerender(id)};pv.append(b)});
+  const sr=el("div","search");sr.append(el("b","",p.yt.title),el("span","hint","How the title reads in search and suggested (about 70 characters show)"));
+  left.append(ph,pv);
+  // form
+  const right=el("div"), top=el("div","top"), h=el("h2","",p.name+" ("+(p.dur>=60?Math.floor(p.dur/60)+":"+String(Math.round(p.dur%60)).padStart(2,"0"):Math.round(p.dur)+"s")+")");
+  const st=el("span","st "+p.status,{draft:"Draft",submitted:"Sent for scheduling",scheduled:"Scheduled",posted:"Posted",failed:"Needs attention"}[p.status]||p.status);
+  top.append(h,st);
+  if(!locked){const pk=el("label","pick"),cb=el("input");cb.type="checkbox";cb.checked=!!p.selected;cb.onchange=()=>{save(id,{selected:cb.checked});a.classList.toggle("sel",cb.checked);updBar()};pk.append(cb,"Post this");top.prepend(pk)}
+  const g=el("div","grid");
+  const when=el("input");when.type="datetime-local";when.value=p.when||"";when.onchange=()=>{save(id,{when:when.value});updBar()};
+  const plat=el("div","row");
+  [["youtube","YouTube Shorts",true],["tiktok","TikTok",cfg.tiktokConnected]].forEach(([k,t,ok])=>{const l=el("label","chk"),c=el("input");c.type="checkbox";c.checked=!!p.platforms[k]&&ok;c.disabled=!ok||locked;
+    c.onchange=()=>save(id,{platforms:{...posts[id].platforms,[k]:c.checked}});l.append(c,t+(ok?"":" (connect TikTok in vidIQ first)"));plat.append(l)});
+  const ti=el("input");ti.type="text";ti.value=p.yt.title;
+  ti.oninput=()=>{save(id,{yt:{...posts[id].yt,title:ti.value}});sr.firstChild.textContent=ti.value;if((view[id]||"yt")==="yt")cap.textContent=ti.value.replace(/\s*#Shorts\s*$/i,"")};
+  const de=el("textarea");de.value=p.yt.desc;de.oninput=()=>save(id,{yt:{...posts[id].yt,desc:de.value}});
+  const tg=el("input");tg.type="text";tg.value=p.yt.tags.join(", ");
+  tg.oninput=()=>save(id,{yt:{...posts[id].yt,tags:tg.value.split(",").map(s=>s.trim()).filter(Boolean)}});
+  const tt=el("textarea");tt.value=p.tt.caption;tt.style.minHeight="64px";tt.oninput=()=>{save(id,{tt:{caption:tt.value}});if(view[id]==="tt")cap.textContent=tt.value};
+  const ai=el("div","ai"+(p.ai==null?" need":""));
+  [[true,"Yes, uses AI","y"],[false,"No AI","n"]].forEach(([val,t,k])=>{const b=el("button",(p.ai===val?"on ":"")+k,t);b.type="button";b.disabled=locked;b.onclick=()=>{save(id,{ai:val});rerender(id);updBar()};ai.append(b)});
+  const aiF=el("div","f w");const aiL=el("label","l");aiL.append(el("span","","AI label (YouTube altered or synthetic content, TikTok AI-generated)"));
+  aiF.append(aiL,ai,el("span","hint","Yes if any AI was used for voices, music, faces, motion or visuals. Required before posting."));
+  [ti,de,tg,tt,when].forEach(x=>x.disabled=locked);
+  g.append(field("When",when),(()=>{const f=el("div","f");const l=el("label","l");l.append(el("span","","Post to"));f.append(l,plat);return f})(),
+    field("YouTube title",ti,v=>[v.length+"/100",v.length>100],true),
+    field("Description",de,v=>[v.length+"/5000",v.length>5000],true),
+    field("Tags (comma separated)",tg,v=>[v.length+"/500",v.length>500],true),
+    field("TikTok caption",tt,v=>[v.length+"/2200",v.length>2200],true),aiF);
+  const f=el("div","f w");f.append(sr);g.append(f);
+  if(p.statusNote||p.link){const n=el("p","note");n.textContent=p.statusNote||"";if(p.link&&/^https:\/\//.test(p.link)){const ln=el("a","", " Open on YouTube");ln.href=p.link;n.append(ln)}g.append(n)}
+  right.append(top,g);a.append(left,right);return a}
+function rerender(id){const old=list.querySelector(`article[data-id="${CSS.escape(id)}"]`);if(old)old.replaceWith(card(id))}
+function render(){const ids=Object.keys(posts).sort((a,b)=>(posts[a].order??0)-(posts[b].order??0));list.innerHTML="";
+  if(!ids.length){list.append(el("p","note","Nothing here yet. Approved videos from Skuffed review land here."));}
+  ids.forEach(id=>list.append(card(id)));updBar()}
+function selected(){return Object.keys(posts).filter(id=>posts[id].selected&&posts[id].status==="draft")}
+function updBar(){const s=selected();$("#selN").textContent=s.length+" selected";$("#submit").disabled=!s.length;$("#submit").textContent=s.length?"Schedule "+s.length+" selected":"Schedule selected"}
+$("#selAll").onclick=()=>{Object.keys(posts).forEach(id=>{if(posts[id].status==="draft")save(id,{selected:true})});render()};
+$("#best").onclick=()=>{const s=selected();if(!s.length){warn("Tick at least one video first.");return}warn("");
+  const taken=new Set(Object.values(posts).filter(p=>!p.selected&&p.when).map(p=>p.when.slice(0,10)));
+  const v=nextSlots(s.length,taken);s.forEach((id,i)=>save(id,{when:v[i]}));render()};
+// submit
+const sheet=$("#sheet");
+$("#submit").onclick=()=>{const s=selected().sort((a,b)=>(posts[a].when||"").localeCompare(posts[b].when||""));const L=$("#shL");L.innerHTML="";const problems=[];
+  s.forEach(id=>{const p=posts[id];const li=el("li");li.textContent=fmtWhen(p.when)+": "+p.name+(p.ai?" (AI label on)":"");L.append(li);
+    if(p.ai==null)problems.push(p.name+": choose Yes or No for AI");if(!p.when)problems.push(p.name+": set a time");
+    else if(new Date(p.when+":00")<new Date(Date.now()+3600e3))problems.push(p.name+": time is less than an hour away");
+    if(p.yt.title.length>100)problems.push(p.name+": title over 100 characters")});
+  $("#shW").textContent=problems.length?"Fix first: "+problems.join("; "):"";$("#shGo").disabled=!!problems.length;sheet.classList.add("on")};
+$("#shX").onclick=()=>sheet.classList.remove("on");
+$("#shF").addEventListener("submit",async e=>{e.preventDefault();const s=selected();$("#shGo").disabled=true;
+  try{const at=new Date().toISOString();for(const id of s){clearTimeout(timers[id]);const p=posts[id];
+      await db.doc("posts/"+id).update({status:"submitted",submittedAt:at,selected:false,when:p.when,yt:p.yt,tt:p.tt,ai:p.ai,platforms:p.platforms})}
+    await db.doc("requests/"+at.replace(/[^0-9]/g,"")).set({ids:s,at});sheet.classList.remove("on");warn("")}
+  catch(err){warn("Couldn't send them. Nothing was scheduled; try again.");$("#shGo").disabled=false}});
+addEventListener("keydown",e=>{if(e.key==="Escape")sheet.classList.remove("on")});
+(async()=>{
+  try{db=window.claude&&await window.claude.use("db")}catch(e){db=null}
+  if(!db){$("#loading").textContent="Open this page on claude.ai while signed in to see your posts.";return}
+  const t=setTimeout(()=>warn("Still loading your posts…"),10000);
+  db.doc("config/main").onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};render()}},()=>{});
+  db.collection("posts").onSnapshot(s=>{clearTimeout(t);warn("");const next={};s.docs.forEach(d=>next[d.id]=d.data());
+    const focusId=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("article")?.dataset.id;
+    const first=!Object.keys(posts).length;if(focusId&&posts[focusId])next[focusId]=posts[focusId];posts=next;
+    if(first||!focusId)render();else Object.keys(posts).forEach(id=>{if(id!==focusId)rerender(id)});updBar()},
+    ()=>{clearTimeout(t);warn("Couldn't load posts. Reload the page to try again.")});
+})();
+}
+</script>
+</body>
+</html>

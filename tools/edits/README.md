@@ -64,3 +64,11 @@ drop out of the deck. Approved videos get scheduled with `schedule.py`; remakes 
 button that hops on three footstep thuds, then SUBSCRIBE with a ding). `endcard/card_sound.py`
 makes its sound, `endcard/make_card.sh` joins frames and sound, and `endcard/append_card.sh` puts it
 after a Short. Needs Blender, or `pip install bpy` (5.3, Python 3.13).
+
+## Posting desk
+
+`posts/index.html` is the "Skuffed posts" page. Videos approved in Skuffed review are added to its
+database as `posts/<id>` (title, description, tags, TikTok caption, time in US Central, AI label,
+platforms, status). The owner edits, ticks and presses Schedule, which sets `status: submitted`.
+Claude checks only when asked, schedules each submitted post through vidIQ, and writes back
+`status: scheduled` (or `failed` with a note) and the video link. `posts/seed.py` drafted the first batch.
