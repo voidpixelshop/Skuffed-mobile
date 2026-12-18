@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skuffed voice prompter</title>
+<meta name="claude:search" content="A teleprompter for recording voice lines. One big line at a time with the character, the delivery note and a target length; a tone plays before each line so the recording can be split automatically. Tap to go to the next line, check lines off as recorded. Dark screen with yellow text; also called a cue card reader or voice-over script prompter.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0d0c;--ink:#f6f7f2;--dim:#9aa196;--y:#ffd23f;--ok:#35e0a0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+header b{color:var(--y);font-size:15px}
+#prog{flex:1;height:8px;background:#22251f;border-radius:99px;overflow:hidden;min-width:80px}
+#prog i{display:block;height:100%;width:0;background:var(--y)}
+#count{font-size:14px;color:var(--dim)}
+#card{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px clamp(16px,5vw,60px);text-align:center;cursor:pointer;user-select:none}
+#meta{font-size:clamp(15px,2.4vw,20px);color:var(--dim);font-weight:600}
+#who{font-size:clamp(20px,3.6vw,30px);color:var(--y);font-weight:800;margin:6px 0 4px}
+#line{font-size:clamp(34px,8vw,84px);line-height:1.1;font-weight:800;margin:6px 0 12px;overflow-wrap:anywhere}
+#note{font-size:clamp(16px,2.6vw,22px);color:#d7dcd2;max-width:40ch;margin:0 auto}
+#takes{margin-top:14px;font-size:clamp(15px,2.2vw,19px);color:var(--dim)}
+#cd{font-size:clamp(40px,10vw,110px);font-weight:800;color:var(--y);height:1.1em}
+footer{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;padding:10px 14px 14px}
+button{font:800 17px Archivo,system-ui,sans-serif;min-height:58px;border-radius:16px;border:0;cursor:pointer;background:#22261f;color:var(--ink)}
+button.go{background:var(--y);color:#111}
+button.done{background:#35e0a022;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#start{position:fixed;inset:0;background:#0c0d0cf2;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+#start div{max-width:560px}
+#start h1{margin:0 0 10px;color:var(--y);font-size:30px}
+#start ol{padding-left:22px;font-size:17px;color:#dfe4da}#start li{margin:8px 0}
+#start button{width:100%;margin-top:14px}
+#list{position:fixed;inset:0;background:#0c0d0cf7;z-index:4;overflow:auto;padding:16px;display:none}
+#list.on{display:block}
+#list h2{color:var(--y);margin:4px 0 10px;font-size:22px}
+#list button.row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:52px;margin:6px 0;padding:8px 12px;font-weight:600;font-size:15px}
+#list .v{color:var(--dim);font-size:13px;display:block}
+#warn{display:none;background:#ff5a4e22;color:#ffb3ac;padding:8px 14px;font-size:14px}
+@media(orientation:landscape) and (max-height:500px){#line{font-size:clamp(28px,7vh,60px)}footer button{min-height:48px}}
+</style>
+</head>
+<body>
+<header><b>Voice prompter</b><div id="prog"><i></i></div><span id="count"></span><button id="all" style="min-height:40px;font-size:14px;padding:0 14px">All lines</button></header>
+<div id="warn"></div>
+<div id="card" role="button" tabindex="0" aria-label="Play the cue for this line">
+  <div id="meta"></div><div id="who"></div><div id="line"></div><div id="note"></div>
+  <div id="cd" aria-live="polite"></div><div id="takes">Tap the line to play its cue tone, then say it 3 times with a 1-second pause between takes.</div>
+</div>
+<footer><button id="prev">Back</button><button id="mark">Recorded</button><button id="next" class="go">Next line</button></footer>
+<div id="list"><h2>All lines</h2><div id="rows"></div><button id="close" class="go" style="width:100%;margin-top:10px">Close</button></div>
+<div id="start"><div>
+  <h1>Before you start</h1>
+  <ol>
+    <li>Put this on a tablet, laptop or second phone, propped at eye level.</li>
+    <li>On your phone, start a voice memo and keep it running for the whole session, 15 to 30 cm from your mouth, in the quietest room you have (a closet full of clothes is great).</li>
+    <li>For each line: tap the line, wait for the beep and the 3-2-1, then say it <b>3 times</b> with a short pause between takes. Act it out with your face and body: it comes through in the voice.</li>
+    <li>Tap <b>Next line</b>. Messed up? Tap the line again and redo it: the newest take wins.</li>
+    <li>When you're done, send me the voice memo. Every line has its own tone, so I split and match the takes automatically.</li>
+  </ol>
+  <button class="go" id="begin">Start</button>
+</div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+let L=[],i=0,done={},ctx=null,db=null,busy=false;
+const KEY="skuffed-prompter-done";
+function tone(freq,dur,at){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=freq;o.type="sine";
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.5,at+0.01);g.gain.setValueAtTime(0.5,at+dur-0.02);g.gain.linearRampToValueAtTime(0,at+dur);
+  o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+dur)}
+// Each line's cue: a 0.4 s tone at its own pitch (500 + 40 x line id Hz), so the recording can be split and matched.
+async function cue(){if(busy||!L[i])return;busy=true;
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){}
+  const t=ctx?ctx.currentTime+0.05:0;if(ctx){tone(500+40*L[i].id,0.4,t)}
+  for(const n of ["3","2","1"]){$("#cd").textContent=n;await new Promise(r=>setTimeout(r,600))}
+  $("#cd").textContent="Go";setTimeout(()=>{if($("#cd").textContent==="Go")$("#cd").textContent=""},1400);busy=false}
+function show(){const x=L[i];if(!x)return;
+  $("#meta").textContent="Line "+x.id+" of "+L.length+" · "+x.video;$("#who").textContent=x.who;$("#line").textContent=x.line;
+  $("#note").textContent=x.note+" (about "+x.secs+" s)";$("#cd").textContent="";
+  const n=Object.keys(done).length;$("#count").textContent=n+"/"+L.length+" recorded";$("#prog i").style.width=(n/L.length*100)+"%";
+  const m=$("#mark");m.textContent=done[x.id]?"Recorded ✓":"Mark recorded";m.classList.toggle("done",!!done[x.id]);
+  $("#prev").disabled=i===0;$("#next").textContent=i===L.length-1?"Finish":"Next line"}
+async function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}
+  try{if(db)await db.doc("progress/main").set({done,at:new Date().toISOString()})}catch(e){}}
+function rows(){const r=$("#rows");r.innerHTML="";L.forEach((x,k)=>{const b=document.createElement("button");b.className="row";
+  const a=document.createElement("span");a.textContent=x.id+". "+x.line;const v=document.createElement("span");v.className="v";v.textContent=x.who+" · "+x.video;a.append(v);
+  const s=document.createElement("span");s.textContent=done[x.id]?"✓":"";b.append(a,s);b.onclick=()=>{i=k;$("#list").classList.remove("on");show()};r.append(b)})}
+$("#card").onclick=cue;$("#card").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cue()}};
+$("#next").onclick=()=>{if(L[i]&&!done[L[i].id]){done[L[i].id]=true;save()}if(i<L.length-1){i++;show()}else{show();rows();$("#list").classList.add("on")}};
+$("#prev").onclick=()=>{if(i>0){i--;show()}};
+$("#mark").onclick=()=>{const id=L[i].id;if(done[id])delete done[id];else done[id]=true;save();show()};
+$("#all").onclick=()=>{rows();$("#list").classList.add("on")};$("#close").onclick=()=>$("#list").classList.remove("on");
+$("#begin").onclick=()=>{$("#start").style.display="none";try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}cue()};
+(async()=>{
+  try{L=await (await fetch("lines.json")).json()}catch(e){const w=$("#warn");w.textContent="Couldn't load the lines. Reload the page.";w.style.display="block";return}
+  try{done=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+  show();
+  try{db=window.claude&&await window.claude.use("db")}catch(e){db=null}
+  if(db){try{const s=await db.doc("progress/main").get();if(s.exists){done={...done,...(s.data().done||{})};show()}}catch(e){}}
+})();
+}
+</script>
+</body>
+</html>
