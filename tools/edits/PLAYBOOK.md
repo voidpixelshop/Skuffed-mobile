@@ -121,3 +121,28 @@ From vidIQ on 16 Dec 2026: subscriber activity by hour, views by day, and the up
 | 6 | "I'll be quick" at the gym | Dylan, Rico, gym | Cut to night, Dylan still on his phone on the bench | 9 s | Relatable POV |
 | 7 | 3D vs original: Mike with a gun on a plane | split screen | Our remake matched beat for beat | 14 s | 3D next to the original |
 | 8 | Top 3 Skuffed moments, the last one is too funny | compilation | Mike on a plane last | 30 s | Ranked compilation |
+
+## The buffer (set 18 Dec 2026): 3 weeks of posts while the bangers are made
+
+23 approved videos cover one post a day, every day, from Dec 17 to Jan 8. Nothing new has to be finished
+for the channel to keep posting until then.
+
+| Dates | What posts | State |
+|---|---|---|
+| Dec 17-19 | Meeting Her Parents, Paycheck, A Serious Show | Scheduled on YouTube |
+| Dec 20-24 | Eat A Horse, Security Never Smiles, Dog Bag, Compilation 4, Marjorie | Sent; vidIQ uploads 3 a day (free plan) |
+| Dec 25 - Jan 8 | 15 skit remakes, one a day, strongest on Saturdays | Drafts in Skuffed posts: check, tick, Schedule |
+| **Jan 9 onward** | **The first bangers** (banger formula, Skuffed look, `finish.py`) | To make now |
+
+### Production plan for the buffer weeks
+- **Week 1 (Dec 18-24):** pick 3-4 concepts from the slate; build each set once and light it with
+  `skuffed_look.light_rig`; animate blocking; test-render every shot at preview quality.
+- **Week 2 (Dec 25-31):** final animation and polish (hands, eyes, contact with the floor, no clipping);
+  final renders (Eevee, Cycles only for close-ups); sound design with real effects.
+- **Week 3 (Jan 1-8):** edit, `finish.py` on each, swipe in Skuffed review, schedule from Jan 9.
+  Put the first banger on Saturday Jan 9 at 3 pm CT, the best slot of the week.
+- After the first 3 bangers post, pull their analytics (retention curve and swiped-away rate) before
+  making the next batch.
+
+Remakes swiped "up" in review (Standing Up School, My Tongue Wiggles) are not in the buffer: they wait
+for their fixes.
