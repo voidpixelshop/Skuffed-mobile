@@ -85,6 +85,7 @@ INLAY = {  # the play triangle: a contrasting finish on each tier
 YELLOW = mat("yellow", (1.0, 0.55, 0.0), 0.0, 0.35, emission=((1.0, 0.50, 0.0), 0.9))
 WHITE = mat("white", (0.9, 0.9, 0.9), 0.0, 0.5, emission=((1, 1, 1), 0.6))
 FLOOR = mat("floor", (0.004, 0.004, 0.006), 0.0, 0.9)
+STAGE = mat("stage", (0.02, 0.02, 0.024), 0.0, 0.1, spec=0.1)
 GLOW = mat("glow", (0.05, 0.05, 0.07), 0.0, 1.0, emission=((0.20, 0.22, 0.32), 0.35))
 
 
@@ -123,6 +124,7 @@ def plaque(tier):
     return slab, tri
 
 
+PLAQUES = bpy.data.collections.new("plaques")  # light-linking target: everything that makes up the plaques
 rig = bpy.data.objects.new("rig", None)
 bpy.context.collection.objects.link(rig)
 slabs = []
@@ -130,6 +132,8 @@ for t in TIERS:
     s, tri = plaque(t)
     s.parent = rig
     slabs.append((s, tri))
+    PLAQUES.objects.link(s)
+    PLAQUES.objects.link(tri)
 
 
 def show(objs, frame, visible):
@@ -170,43 +174,11 @@ rig.location = (0, 0, 0.15)
 rig.keyframe_insert("location", frame=END)
 
 
-def text(body, size, z, material, font, start, name):
-    cu = bpy.data.curves.new(name, "FONT")
-    cu.body = body
-    cu.align_x = "CENTER"
-    cu.size = size
-    cu.extrude = 0.03
-    cu.bevel_depth = 0.006
-    path = os.path.join(args.fonts, font)
-    if os.path.exists(path):
-        cu.font = bpy.data.fonts.load(path)
-    ob = bpy.data.objects.new(name, cu)
-    bpy.context.collection.objects.link(ob)
-    ob.rotation_euler = (math.pi / 2, 0, 0)
-    ob.location = (0, -0.4, z)
-    ob.data.materials.append(material)
-    if start:
-        ob.scale = (0, 0, 0)
-        ob.keyframe_insert("scale", frame=start)
-        for f, s in ((start + 6, 1.15), (start + 10, 0.97), (start + 13, 1.0)):
-            ob.scale = (s, s, s)
-            ob.keyframe_insert("scale", frame=f)
-    return ob
-
-
-# tier name above the plaque, swapped on each thud
-for i, t in enumerate(TIERS):
-    ob = text(t, 0.42, 1.45, WHITE, "Anton.ttf", None, "label_" + t)
-    show((ob,), 0, False)
-    show((ob,), starts[i] + (8 if i == 0 else 2), True)
-    if i + 1 < len(starts):
-        show((ob,), starts[i + 1] + 2, False)
-text("SUBSCRIBE", 0.78, -1.75, YELLOW, "Bangers.ttf", TEXT_IN, "subscribe")
-text("@skuffedframes", 0.34, -2.3, WHITE, "Anton.ttf", TEXT_IN + 6, "handle")
-
 # a dark backdrop with a soft glow behind the plaque, and soft boxes for the metals to reflect
 bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 6.0, 0), rotation=(math.pi / 2, 0, 0))
 bpy.context.object.data.materials.append(FLOOR)
+bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.455))
+bpy.context.object.data.materials.append(STAGE)
 halo = bpy.data.lights.new("halo", "SPOT")
 halo.energy, halo.spot_size, halo.spot_blend, halo.color = 1500, math.radians(55), 1.0, (0.55, 0.62, 1.0)
 ho = bpy.data.objects.new("halo", halo)
@@ -217,26 +189,43 @@ for name, loc, rot, size, energy, color in (
         ("fill", (3.6, -3.5, 1.0), (1.3, 0, 0.8), 5.0, 350, (0.75, 0.85, 1.0)),
         ("rim", (0, 3.5, 3.0), (-1.0, 0, 0), 4.0, 700, (1.0, 1.0, 1.0)),
         ("top", (0, -1.0, 5.0), (0.2, 0, 0), 3.0, 400, (1.0, 1.0, 1.0)),
-        ("front", (0, -16.0, 1.5), (math.radians(85), 0, 0), 12.0, 1100, (1.0, 0.98, 0.95))):
+        ("front", (0, -12.0, 8.0), (math.radians(56), 0, 0), 12.0, 1500, (1.0, 0.98, 0.95))):
     ld = bpy.data.lights.new(name, "AREA")
     ld.size, ld.energy, ld.color = size, energy, color
     lo = bpy.data.objects.new(name, ld)
     lo.location, lo.rotation_euler = loc, rot
     bpy.context.collection.objects.link(lo)
+    if True:  # light the plaque only: on a glossy floor any of these becomes a white sheet of glare
+        ll = getattr(lo, "light_linking", None)
+        if ll is not None:
+            ll.receiver_collection = PLAQUES
 
 cam_d = bpy.data.cameras.new("cam")
 cam_d.lens = 50
 cam = bpy.data.objects.new("cam", cam_d)
 bpy.context.collection.objects.link(cam)
 sc.camera = cam
-cam.location = (0, -8.3, -0.15)
-cam.rotation_euler = (math.radians(90), 0, 0)
-cam.keyframe_insert("location", frame=f0)
-# camera shake on each thud
+aim = bpy.data.objects.new("aim", None)
+bpy.context.collection.objects.link(aim)
+aim.location = (0, 0, 0.15)
+tc = cam.constraints.new("TRACK_TO")
+tc.target, tc.track_axis, tc.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
+# (first frame, start position, end position): a hard cut on each thud, a slow push-in between them
+SHOTS = [(POP, (0, -9.0, 0.3), (0, -8.2, 0.25)),                       # bronze: straight on
+         (THUDS[0], (-4.6, -5.8, 0.02), (-4.1, -5.2, 0.05)),          # platinum: low hero angle from the left
+         (THUDS[1], (4.9, -5.0, 3.4), (4.4, -4.5, 3.0)),               # onyx: high angle from the right
+         (THUDS[2], (0.7, -8.4, 0.05), (0.2, -7.4, 0.1))]           # diamond: low and close, pushing in
+ends = [f - 1 for f, _, _ in SHOTS[1:]] + [END]
+for (start, p0, p1), stop in zip(SHOTS, ends):
+    cam.location = p0
+    cam.keyframe_insert("location", frame=start)
+    cam.location = p1
+    cam.keyframe_insert("location", frame=stop)
+# the ground shakes on each thud: a sharp jolt of the camera and the aim point, settling in 8 frames
 for t in THUDS:
-    for f, dx, dz in ((t, 0, 0), (t + 1, 0.05, -0.06), (t + 2, -0.04, 0.04), (t + 3, 0.025, -0.02), (t + 5, 0, 0)):
-        cam.location = (dx, -8.3, -0.15 + dz)
-        cam.keyframe_insert("location", frame=f)
+    for f, dz in ((t, 0.0), (t + 1, -0.12), (t + 2, 0.08), (t + 3, -0.05), (t + 5, 0.02), (t + 8, 0.0)):
+        aim.location = (0, 0, 0.15 + dz)
+        aim.keyframe_insert("location", frame=f)
 
 os.makedirs(args.out, exist_ok=True)
 bpy.ops.render.render(animation=True)

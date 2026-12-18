@@ -1,6 +1,38 @@
 # Skuffed Frames playbook
 
-## The official standard (set by the channel owner, 16 Dec 2026)
+## The banger formula (research of 18 Dec 2026)
+
+Our ceiling so far is about 1K views a video, with 4 exceptions: Mike with a gun on a plane (16.8K), Shaggy's
+shoulder dance (10.5K), Speed waking you up (8.2K) and the cast's shoulder dance (6.9K). All four were trends or
+memes with faces people already know. vidIQ outlier research (YouTube Shorts, TikTok and Instagram Reels, last
+30-90 days) shows what takes 3D animation to 100K-40M:
+
+| Format | Proof (views, times the creator's usual) | How we do it |
+|---|---|---|
+| **Relatable POV, 3D** | "Me trying to look cool getting off the bus" 1.4M (891x, 383 followers); T-Rex vs chicken "me playing with my sibling" 3.2M (725x); "if someone waves at the person behind you" 40M (811x); "POV: sitting by a stranger on a plane" 5.6M (538x) | One everyday moment everyone has lived, written as on-screen text in the first frame, acted by the cast with one exaggerated physical payoff. 7-20 s, loops. |
+| **3D next to the original** | "NOT Zack D. Films vs original" 63K (15x); Speed and Kai Cenat recreation 59K (12x) | Split screen: the viral clip on top, our 3D remake below, matched beat for beat. The skill is the hook. |
+| **Trending audio acted out** | "Bro's barber is a wizard" 110K (6.4x); cat ordering a hamburger 2.2M | A sound that is trending this week, lip-synced and acted by the cast. Post it on TikTok with the sound added in the app. |
+| **Ranked compilations** | "Top 3 animation clips, the last one is too funny" 2.9M (11x) | "Top 3 ___" with a countdown; the best one last. Built from our own approved videos. |
+| **Skit remakes (what we make now)** | ~1K each | Keep 1-2 a week, but only scenes whose premise is relatable, retitled as a POV ("me every 2 weeks"), not by the source's name. |
+
+**The common thread:** a relatable line on screen at 0.0 s, a sound people know, one clear payoff, and a loop.
+Paycheck already does this ("me every 2 weeks"), which is likely why it stood out.
+
+### Rules for every video
+1. **Hook at 0.0 s:** on-screen text that names a situation the viewer has been in ("POV:", "me when", "how it feels
+   when"). No title cards, no logo, no slow push-in on an empty room.
+2. **Payoff by 70%:** the retention curve of our top Short drops after 70% of its length; end within 0.5 s of the punchline.
+3. **One location, one joke, 7-20 s** for the relatable and trend formats; skits up to 60 s.
+4. **Known faces win:** the cast plus a recognisable character (streamer, cartoon, meme face) beats the cast alone.
+5. **Loop it:** the last frame should cut cleanly back into the first.
+6. **No glitches:** every video goes through `finish.py` (master + quality check); anything that fails is not posted.
+7. **Lighting:** `blender/skuffed_look.py`. A rim light on every character, depth of field on the speaker,
+   AgX colour, bloom; Eevee for every shot, Cycles for the 1-3 close-ups (GTX 1070 Ti).
+8. **Titles:** the hook first, brand after: `POV: you sit next to Mike on a plane ✈️ #shorts`. The source goes in the
+   description, not the title.
+9. **AI:** anything made with AI (voices, music, faces, motion) gets the AI label on both platforms.
+
+## The owner's standard (16 Dec 2026)
 
 From the swipe review of 27 finished videos, these 3 were approved and are the bar every new video is held to:
 
@@ -76,3 +108,16 @@ From vidIQ on 16 Dec 2026: subscriber activity by hour, views by day, and the up
   so a missed slot matters less than a missed day.
 
 `python3 schedule.py` prints the two best slots for each weekday; `schedule.plan()` lays a list of videos onto them.
+
+## First slate of banger concepts (pick, then render in Blender with skuffed_look.py)
+
+| # | Hook text at 0.0 s | Who / where | Payoff | Length | Format |
+|---|---|---|---|---|---|
+| 1 | POV: the guy next to you on the plane | Mike, plane cabin | He reclines into you, then unwraps a whole rotisserie chicken | 12 s | Relatable POV, sequel to our 16.8K hit |
+| 2 | Me trying to look cool walking past my crush | Gavin, school hallway | Slips on the wet-floor sign, slides out of frame, slides back in posing | 8 s loop | Relatable POV |
+| 3 | When mom says "we have food at home" | Tyrell + Tyrell's dad, kitchen | Dad proudly serves one hot dog cut into 12 slices | 10 s | Relatable POV |
+| 4 | When the teacher says "pick a partner" | Tim, classroom | Everyone pairs in 0.5 s; Tim pairs with the class skeleton | 10 s | Relatable POV |
+| 5 | Me hearing my own voice in a recording | Tyrell, studio | Slow horror zoom, he throws the headphones | 7 s loop | Relatable POV + known sound |
+| 6 | "I'll be quick" at the gym | Dylan, Rico, gym | Cut to night, Dylan still on his phone on the bench | 9 s | Relatable POV |
+| 7 | 3D vs original: Mike with a gun on a plane | split screen | Our remake matched beat for beat | 14 s | 3D next to the original |
+| 8 | Top 3 Skuffed moments, the last one is too funny | compilation | Mike on a plane last | 30 s | Ranked compilation |
