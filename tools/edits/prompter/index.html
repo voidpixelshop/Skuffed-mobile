@@ -4,102 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Skuffed voice prompter</title>
-<meta name="claude:search" content="A teleprompter for recording voice lines. One big line at a time with the character, the delivery note and a target length; a tone plays before each line so the recording can be split automatically. Tap to go to the next line, check lines off as recorded. Dark screen with yellow text; also called a cue card reader or voice-over script prompter.">
+<meta name="claude:search" content="Voice-line scripts for seven animated Shorts, formatted for a phone camera teleprompter. Each video has its lines, the character and how to deliver them, repeated three times, with a Copy button to paste into CapCut's teleprompter. Dark page with yellow accents; also called a script sheet or teleprompter script.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0c0d0c;--ink:#f6f7f2;--dim:#9aa196;--y:#ffd23f;--ok:#35e0a0}
+:root{color-scheme:dark;--bg:#0f1110;--card:#191c19;--ink:#f2f4ee;--dim:#a2ab9e;--y:#ffd23f}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
-header b{color:var(--y);font-size:15px}
-#prog{flex:1;height:8px;background:#22251f;border-radius:99px;overflow:hidden;min-width:80px}
-#prog i{display:block;height:100%;width:0;background:var(--y)}
-#count{font-size:14px;color:var(--dim)}
-#card{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px clamp(16px,5vw,60px);text-align:center;cursor:pointer;user-select:none}
-#meta{font-size:clamp(15px,2.4vw,20px);color:var(--dim);font-weight:600}
-#who{font-size:clamp(20px,3.6vw,30px);color:var(--y);font-weight:800;margin:6px 0 4px}
-#line{font-size:clamp(34px,8vw,84px);line-height:1.1;font-weight:800;margin:6px 0 12px;overflow-wrap:anywhere}
-#note{font-size:clamp(16px,2.6vw,22px);color:#d7dcd2;max-width:40ch;margin:0 auto}
-#takes{margin-top:14px;font-size:clamp(15px,2.2vw,19px);color:var(--dim)}
-#cd{font-size:clamp(40px,10vw,110px);font-weight:800;color:var(--y);height:1.1em}
-footer{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;padding:10px 14px 14px}
-button{font:800 17px Archivo,system-ui,sans-serif;min-height:58px;border-radius:16px;border:0;cursor:pointer;background:#22261f;color:var(--ink)}
-button.go{background:var(--y);color:#111}
-button.done{background:#35e0a022;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;padding:16px max(4vw,16px) 40px;overflow-x:clip}
+h1{margin:0;color:var(--y);font-size:28px}
+.how{background:var(--card);border-radius:16px;padding:12px 16px;margin:12px 0 18px}
+.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:5px 0}
+section{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2{margin:0;font-size:20px}
+button{font:800 16px Archivo,sans-serif;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:var(--y);color:#111;cursor:pointer;flex:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#start{position:fixed;inset:0;background:#0c0d0cf2;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
-#start div{max-width:560px}
-#start h1{margin:0 0 10px;color:var(--y);font-size:30px}
-#start ol{padding-left:22px;font-size:17px;color:#dfe4da}#start li{margin:8px 0}
-#start button{width:100%;margin-top:14px}
-#list{position:fixed;inset:0;background:#0c0d0cf7;z-index:4;overflow:auto;padding:16px;display:none}
-#list.on{display:block}
-#list h2{color:var(--y);margin:4px 0 10px;font-size:22px}
-#list button.row{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:52px;margin:6px 0;padding:8px 12px;font-weight:600;font-size:15px}
-#list .v{color:var(--dim);font-size:13px;display:block}
-#warn{display:none;background:#ff5a4e22;color:#ffb3ac;padding:8px 14px;font-size:14px}
-@media(orientation:landscape) and (max-height:500px){#line{font-size:clamp(28px,7vh,60px)}footer button{min-height:48px}}
+pre{white-space:pre-wrap;font:15px/1.5 Archivo,sans-serif;color:#d9ded4;margin:10px 0 0;background:#121412;border-radius:12px;padding:10px 12px}
+.note{color:var(--dim);font-size:14px}
 </style>
 </head>
 <body>
-<header><b>Voice prompter</b><div id="prog"><i></i></div><span id="count"></span><button id="all" style="min-height:40px;font-size:14px;padding:0 14px">All lines</button></header>
-<div id="warn"></div>
-<div id="card" role="button" tabindex="0" aria-label="Play the cue for this line">
-  <div id="meta"></div><div id="who"></div><div id="line"></div><div id="note"></div>
-  <div id="cd" aria-live="polite"></div><div id="takes">Tap the line to play its cue tone, then say it 3 times with a 1-second pause between takes.</div>
-</div>
-<footer><button id="prev">Back</button><button id="mark">Recorded</button><button id="next" class="go">Next line</button></footer>
-<div id="list"><h2>All lines</h2><div id="rows"></div><button id="close" class="go" style="width:100%;margin-top:10px">Close</button></div>
-<div id="start"><div>
-  <h1>Before you start</h1>
-  <ol>
-    <li>Put this on a tablet, laptop or second phone, propped at eye level.</li>
-    <li>On your phone, start a voice memo and keep it running for the whole session, 15 to 30 cm from your mouth, in the quietest room you have (a closet full of clothes is great).</li>
-    <li>For each line: tap the line, wait for the beep and the 3-2-1, then say it <b>3 times</b> with a short pause between takes. Act it out with your face and body: it comes through in the voice.</li>
-    <li>Tap <b>Next line</b>. Messed up? Tap the line again and redo it: the newest take wins.</li>
-    <li>When you're done, send me the voice memo. Every line has its own tone, so I split and match the takes automatically.</li>
-  </ol>
-  <button class="go" id="begin">Start</button>
-</div></div>
+<h1>Voice lines for CapCut's teleprompter</h1>
+<div class="how"><b>How to record (2 minutes to set up)</b><ol>
+<li>Open CapCut, tap <b>Camera</b>, switch to the front camera, then tap <b>Teleprompter</b> and <b>Edit</b>.</li>
+<li>Tap <b>Copy</b> on a video below and paste it into the teleprompter. Set the text large and the speed slow; it sits right under the lens, so your eyes stay on camera.</li>
+<li>Record that whole video's lines in one clip: each line 3 times, with a breath between takes. Act it with your face: it comes through in the voice, and the clip doubles as face reference for animation.</li>
+<li>Quiet room (a closet full of clothes is perfect), phone 30 to 50 cm from your face.</li>
+<li>Send me the 7 clips. I find each line with speech recognition, keep the best take, and clean it up.</li>
+</ol></div>
+<div id="list"></div>
+<p class="note">Lines in (brackets) are sounds, not words: just perform them.</p>
+<script type="application/json" id="data">[{"id": 1, "video": "Pick a partner", "who": "Teacher (Tyrell's dad)", "line": "Okay, pick a partner.", "note": "Bored, flat, already tired of today. Not looking up.", "secs": 1.2}, {"id": 2, "video": "Pick a partner", "who": "Tim", "line": "Um...", "note": "Tiny and hopeful, fading to sad by the end of the word.", "secs": 0.7}, {"id": 3, "video": "Pick a partner", "who": "Class (do 3 different voices)", "line": "Ayyy! / Let's go! / Bro!", "note": "Quick, overlapping excitement as everyone pairs up. Different pitch each time.", "secs": 1.0}, {"id": 4, "video": "Own voice", "who": "Tyrell", "line": "Yo, what's up, it's Tyrell.", "note": "Full confidence, hype-man energy. I make the bad playback version from this take.", "secs": 1.6}, {"id": 5, "video": "Own voice", "who": "Tyrell", "line": "(horrified slow inhale)", "note": "Realizing that is what he sounds like. Long and shaky.", "secs": 2.0}, {"id": 6, "video": "Own voice", "who": "Tyrell", "line": "Nope!", "note": "Ripping the headphones off and throwing them. Sharp.", "secs": 0.5}, {"id": 7, "video": "Own voice", "who": "Tyrell", "line": "Ow!", "note": "Headphones smack him in the face. Surprised, short.", "secs": 0.4}, {"id": 8, "video": "Thermostat", "who": "Tyrell's dad", "line": "(content sip) Ahhh.", "note": "Sunday-afternoon peace. Warm and slow.", "secs": 1.2}, {"id": 9, "video": "Thermostat", "who": "Tyrell's dad", "line": "(sharp gasp)", "note": "He heard the beep. Sudden, offended.", "secs": 0.5}, {"id": 10, "video": "Thermostat", "who": "Tyrell's dad", "line": "Nooooo!", "note": "Slow-motion sprint yell. Deep and long; I slow it down to match.", "secs": 1.5}, {"id": 11, "video": "Thermostat", "who": "Gavin", "line": "(innocent whistling)", "note": "Walking away like nothing happened. Any tune, 3 seconds.", "secs": 3.0}, {"id": 12, "video": "Group chat", "who": "Dylan", "line": "(long sigh)", "note": "Still no reply. Defeated.", "secs": 1.5}, {"id": 13, "video": "Group chat", "who": "Gavin", "line": "(big laugh)", "note": "Bursting out at a meme on his phone.", "secs": 1.5}, {"id": 14, "video": "Group chat", "who": "Tyrell", "line": "(wheezing laugh)", "note": "Slapping the steering wheel. Higher and breathier than Gavin.", "secs": 1.5}, {"id": 15, "video": "Group chat", "who": "Rico", "line": "(spit-take, then laughing)", "note": "Spits out his drink, then cracks up.", "secs": 1.5}, {"id": 16, "video": "Fridge, 8th time", "who": "Rico", "line": "(hopeful) Hmm...", "note": "Leaning into the fridge, maybe this time.", "secs": 0.8}, {"id": 17, "video": "Fridge, 8th time", "who": "Rico", "line": "(sigh)", "note": "Nothing. Shoulders drop.", "secs": 1.0}, {"id": 18, "video": "Fridge, 8th time", "who": "Rico", "line": "Nothing to eat.", "note": "Deadpan while staring at a glowing feast. Completely unimpressed.", "secs": 1.0}, {"id": 19, "video": "\"I'll be quick\"", "who": "Dylan", "line": "I'll be quick.", "note": "Casual, not looking up from his phone, one finger raised.", "secs": 0.9}, {"id": 20, "video": "\"I'll be quick\"", "who": "Dylan", "line": "One more set.", "note": "Same casual tone, zero awareness that a day has passed.", "secs": 0.8}, {"id": 21, "video": "\"I'll be quick\"", "who": "Gavin", "line": "(exhausted groan)", "note": "He has been waiting since yesterday.", "secs": 1.2}, {"id": 22, "video": "Can dance", "who": "Tim", "line": "Hit it.", "note": "Ice cold, pointing at the DJ, sunglasses down.", "secs": 0.6}, {"id": 23, "video": "Can dance", "who": "Crowd (3 voices)", "line": "Ohhhh! / Let's gooo! / Yeah!", "note": "Hype reactions to the dance. Different pitch each time.", "secs": 1.5}, {"id": 24, "video": "Can dance", "who": "Crowd (3 voices)", "line": "(huge cheer)", "note": "The cup comes up out of the chips unspilled. Loudest take of the session.", "secs": 2.0}]</script>
 <script>
 {
-const $=s=>document.querySelector(s);
-let L=[],i=0,done={},ctx=null,db=null,busy=false;
-const KEY="skuffed-prompter-done";
-function tone(freq,dur,at){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=freq;o.type="sine";
-  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.5,at+0.01);g.gain.setValueAtTime(0.5,at+dur-0.02);g.gain.linearRampToValueAtTime(0,at+dur);
-  o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+dur)}
-// Each line's cue: a 0.4 s tone at its own pitch (500 + 40 x line id Hz), so the recording can be split and matched.
-async function cue(){if(busy||!L[i])return;busy=true;
-  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){}
-  const t=ctx?ctx.currentTime+0.05:0;if(ctx){tone(500+40*L[i].id,0.4,t)}
-  for(const n of ["3","2","1"]){$("#cd").textContent=n;await new Promise(r=>setTimeout(r,600))}
-  $("#cd").textContent="Go";setTimeout(()=>{if($("#cd").textContent==="Go")$("#cd").textContent=""},1400);busy=false}
-function show(){const x=L[i];if(!x)return;
-  $("#meta").textContent="Line "+x.id+" of "+L.length+" · "+x.video;$("#who").textContent=x.who;$("#line").textContent=x.line;
-  $("#note").textContent=x.note+" (about "+x.secs+" s)";$("#cd").textContent="";
-  const n=Object.keys(done).length;$("#count").textContent=n+"/"+L.length+" recorded";$("#prog i").style.width=(n/L.length*100)+"%";
-  const m=$("#mark");m.textContent=done[x.id]?"Recorded ✓":"Mark recorded";m.classList.toggle("done",!!done[x.id]);
-  $("#prev").disabled=i===0;$("#next").textContent=i===L.length-1?"Finish":"Next line"}
-async function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}
-  try{if(db)await db.doc("progress/main").set({done,at:new Date().toISOString()})}catch(e){}}
-function rows(){const r=$("#rows");r.innerHTML="";L.forEach((x,k)=>{const b=document.createElement("button");b.className="row";
-  const a=document.createElement("span");a.textContent=x.id+". "+x.line;const v=document.createElement("span");v.className="v";v.textContent=x.who+" · "+x.video;a.append(v);
-  const s=document.createElement("span");s.textContent=done[x.id]?"✓":"";b.append(a,s);b.onclick=()=>{i=k;$("#list").classList.remove("on");show()};r.append(b)})}
-$("#card").onclick=cue;$("#card").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cue()}};
-$("#next").onclick=()=>{if(L[i]&&!done[L[i].id]){done[L[i].id]=true;save()}if(i<L.length-1){i++;show()}else{show();rows();$("#list").classList.add("on")}};
-$("#prev").onclick=()=>{if(i>0){i--;show()}};
-$("#mark").onclick=()=>{const id=L[i].id;if(done[id])delete done[id];else done[id]=true;save();show()};
-$("#all").onclick=()=>{rows();$("#list").classList.add("on")};$("#close").onclick=()=>$("#list").classList.remove("on");
-$("#begin").onclick=()=>{$("#start").style.display="none";try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}cue()};
-(async()=>{
-  try{L=await (await fetch("lines.json")).json()}catch(e){const w=$("#warn");w.textContent="Couldn't load the lines. Reload the page.";w.style.display="block";return}
-  try{done=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
-  show();
-  try{db=window.claude&&await window.claude.use("db")}catch(e){db=null}
-  if(db){try{const s=await db.doc("progress/main").get();if(s.exists){done={...done,...(s.data().done||{})};show()}}catch(e){}}
-})();
+const L=JSON.parse(document.getElementById("data").textContent),list=document.getElementById("list");
+const vids=[...new Set(L.map(x=>x.video))];
+vids.forEach((v,n)=>{const lines=L.filter(x=>x.video===v);
+  const txt=(n+1)+". "+v.toUpperCase()+"\n\n"+lines.map(x=>"["+x.who+": "+x.note.split(".")[0].toLowerCase()+"]\n"+[1,2,3].map(()=>x.line).join("\n...\n")).join("\n\n\n");
+  const s=document.createElement("section"),t=document.createElement("div");t.className="top";
+  const h=document.createElement("h2");h.textContent=(n+1)+". "+v+" ("+lines.length+" lines)";
+  const b=document.createElement("button");b.textContent="Copy";b.setAttribute("aria-label","Copy the script for "+v);
+  const p=document.createElement("pre");p.textContent=txt;
+  b.onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+    if(!ok){const r=document.createRange();r.selectNodeContents(p);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);try{ok=document.execCommand("copy")}catch(e){}}
+    b.textContent=ok?"Copied":"Selected: tap Copy";setTimeout(()=>b.textContent="Copy",1800)};
+  t.append(h,b);s.append(t,p);list.append(s)});
 }
 </script>
 </body>
