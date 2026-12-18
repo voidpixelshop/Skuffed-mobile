@@ -1,0 +1,1762 @@
+{
+ "format": "Skuffed storyboard v1. All boards 15 s at 30 fps (frames 1-450). Room coordinates in meters: x left to right, y from the front wall (camera side, y=0) to the back wall; z up. Camera pos is [x, y, z], aim is the point it looks at. Lighting moods are skuffed_look.light_rig moods. Text overlays are added in the edit, not in 3D.",
+ "rules": [
+  "Hook text on screen from frame 1 (top, Anton 74 px, white with black outline, y=230), off at 2.5 s.",
+  "Payoff lands before 70% of the length (by 10.5 s); loud SFX on the payoff frame.",
+  "The last frame cuts cleanly into the first: match pose, camera and light.",
+  "One set per video. Every character visible in a shot is animated (breathing, blinks, weight shifts): nobody freezes.",
+  "Feet touch the floor (no sliding, no floating); hands touch what they hold; no clipping through props or clothes.",
+  "Render: skuffed_look.apply('eevee'); Cycles only where a shot says so. Master with finish.py; it must pass qa.py."
+ ],
+ "boards": [
+  {
+   "id": "pick_a_partner",
+   "title": "When the teacher says \"pick a partner\"",
+   "hook": "When the teacher says \"pick a partner\"",
+   "star": "Tim",
+   "mood": "golden",
+   "set": {
+    "name": "Classroom, 2:47 pm",
+    "size": [
+     9,
+     7,
+     3
+    ],
+    "description": "Ordinary high-school classroom on a sunny afternoon. Three columns of desks, two rows deep, facing a whiteboard on the front wall (y=0.3). Tall windows along the left wall throw warm stripes of light across the desks. Back-right corner: a tall bookshelf and an anatomy skeleton on a rolling stand. Linoleum floor, a few backpacks on the floor, posters on the walls.",
+    "layout": [
+     {
+      "item": "Whiteboard",
+      "x": 3.0,
+      "y": 0.0,
+      "w": 3.0,
+      "d": 0.1,
+      "note": "Written in marker: PARTNER PROJECT, due Friday!! and a badly drawn cell diagram"
+     },
+     {
+      "item": "Teacher desk",
+      "x": 6.8,
+      "y": 0.9,
+      "w": 1.6,
+      "d": 0.8,
+      "note": "Red apple, mug that says WORLD'S OKAYEST TEACHER, stack of papers, desk lamp"
+     },
+     {
+      "item": "Student desks (6)",
+      "x": 1.5,
+      "y": 2.4,
+      "w": 6.0,
+      "d": 2.6,
+      "note": "3 columns x 2 rows, 1.0 m apart; each a laminate top on steel legs with a molded plastic chair"
+     },
+     {
+      "item": "Windows (3)",
+      "x": 0.0,
+      "y": 1.5,
+      "w": 0.1,
+      "d": 4.5,
+      "note": "Left wall, 2 m tall, half-open blinds: sun at 35 degrees casts stripes on the desks"
+     },
+     {
+      "item": "Wall clock",
+      "x": 4.2,
+      "y": 0.0,
+      "w": 0.35,
+      "d": 0.05,
+      "note": "Above the whiteboard, reads 2:47, second hand moves"
+     },
+     {
+      "item": "Bookshelf",
+      "x": 7.6,
+      "y": 6.4,
+      "w": 1.2,
+      "d": 0.4,
+      "note": "Back-right corner, textbooks, a globe on top"
+     },
+     {
+      "item": "Anatomy skeleton",
+      "x": 7.2,
+      "y": 6.0,
+      "w": 0.5,
+      "d": 0.5,
+      "note": "On a rolling stand with a hook at the skull; rig it (jaw, neck, arms) so it can turn, nod and wave"
+     },
+     {
+      "item": "Posters",
+      "x": 8.95,
+      "y": 3.0,
+      "w": 0.05,
+      "d": 2.0,
+      "note": "Right wall: periodic table, HANG IN THERE cat poster"
+     },
+     {
+      "item": "Backpacks (4)",
+      "x": 1.4,
+      "y": 2.8,
+      "w": 5.5,
+      "d": 2.4,
+      "note": "On the floor beside chairs"
+     }
+    ],
+    "palette": "Warm cream walls (#E9DFC7), mint-green lockers color on the trim (#9CC9B4), honey linoleum (#B98C55), blue plastic chairs (#2F6FB2)",
+    "practicals": "Ceiling fluorescent panels on but weak (0.3x); the sun through the windows is the key light."
+   },
+   "cast": [
+    {
+     "name": "Tim",
+     "role": "The kid nobody picks",
+     "wardrobe": "Plain gray hoodie, glasses, backpack straps still on",
+     "start": [
+      4.5,
+      3.4
+     ]
+    },
+    {
+     "name": "Tyrell's dad",
+     "role": "The teacher",
+     "wardrobe": "Brown cardigan over a tie, reading glasses on a chain, marker in hand",
+     "start": [
+      3.6,
+      0.8
+     ]
+    },
+    {
+     "name": "Rico",
+     "role": "Student",
+     "wardrobe": "Red jersey",
+     "start": [
+      2.0,
+      2.4
+     ]
+    },
+    {
+     "name": "Dylan",
+     "role": "Student",
+     "wardrobe": "Black hoodie, AirPods",
+     "start": [
+      2.0,
+      3.4
+     ]
+    },
+    {
+     "name": "Gavin",
+     "role": "Student",
+     "wardrobe": "Denim jacket",
+     "start": [
+      4.5,
+      2.4
+     ]
+    },
+    {
+     "name": "Tyrell",
+     "role": "Student",
+     "wardrobe": "Purple tee, chain",
+     "start": [
+      7.0,
+      2.4
+     ]
+    },
+    {
+     "name": "Extra (any spare rig)",
+     "role": "Student",
+     "wardrobe": "Green flannel",
+     "start": [
+      7.0,
+      3.4
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 24,
+     "cam": [
+      8.4,
+      0.6,
+      2.4
+     ],
+     "aim": [
+      4.0,
+      3.5,
+      1.0
+     ],
+     "move": "Locked off, high wide from the front-right corner",
+     "action": {
+      "Tyrell's dad": "Back to class, finishes writing on the board, turns around, says \"Okay, pick a partner.\" (lip sync)",
+      "Tim": "Sits up, hopeful smile, half raises his hand",
+      "Rico": "Already holding Dylan's hand across the aisle (hidden detail)",
+      "Dylan": "Holding Rico's hand, looking at his phone",
+      "Gavin, Tyrell, Extra": "Slumped, bored",
+      "Skeleton": "In the back corner, slowly waving at Tim (hidden detail, also the loop)"
+     },
+     "text": "HOOK: When the teacher says \"pick a partner\"",
+     "sfx": "Classroom ambience, clock tick, marker squeak, teacher line"
+    },
+    {
+     "start": 1.5,
+     "end": 3.0,
+     "lens": 24,
+     "cam": [
+      8.4,
+      0.6,
+      2.4
+     ],
+     "aim": [
+      4.0,
+      3.5,
+      1.0
+     ],
+     "move": "Same camera; 3-frame zoom punch-in (1.0 to 1.08) at 1.5 s",
+     "action": {
+      "Everyone but Tim": "In 8 frames (1.5-1.77 s) all students spin out of their chairs and lock into pairs: Gavin + Tyrell high-five, Extra drags a chair next to them, Rico and Dylan raise their already-joined hands. Smear frames on the spins.",
+      "Tim": "Still mid-hand-raise, head whips left, then right",
+      "Tyrell's dad": "Nods, uncaps a coffee"
+     },
+     "sfx": "6 fast whooshes, a chair scrape, a high-five clap"
+    },
+    {
+     "start": 3.0,
+     "end": 6.0,
+     "lens": 50,
+     "cam": [
+      4.5,
+      1.6,
+      1.15
+     ],
+     "aim": [
+      4.5,
+      3.4,
+      1.1
+     ],
+     "move": "Slow push-in from medium to close on Tim (1.6 m to 2.6 m in y)",
+     "action": {
+      "Tim": "Looks left (pair), right (pair), over his shoulder (pair). Smile fades frame by frame. Lowers his hand slowly.",
+      "Pairs (soft focus behind)": "Laughing together, sharing a textbook"
+     },
+     "sfx": "Ambience drops out; one cricket chirp at 4.5 s"
+    },
+    {
+     "start": 6.0,
+     "end": 9.0,
+     "lens": 35,
+     "cam": [
+      6.5,
+      2.0,
+      1.4
+     ],
+     "aim": [
+      5.0,
+      2.0,
+      1.1
+     ],
+     "move": "Two-shot over the teacher's shoulder, slight handheld drift",
+     "action": {
+      "Tim": "Stands up, raises a finger: \"Um...\"",
+      "Tyrell's dad": "Without looking up from his coffee, points slowly to the back-right corner"
+     },
+     "sfx": "Tim's \"um\" (short, small), coffee sip"
+    },
+    {
+     "start": 9.0,
+     "end": 12.0,
+     "lens": 85,
+     "cam": [
+      5.0,
+      3.0,
+      1.4
+     ],
+     "aim": [
+      7.2,
+      6.0,
+      1.5
+     ],
+     "move": "Whip pan (6 frames) from Tim to the skeleton, then slow zoom in",
+     "action": {
+      "Skeleton": "Head turns to camera with a jaw clack at 9.3 s, nods once at 10.2 s (the payoff)",
+      "Tim": "Off screen"
+     },
+     "sfx": "Whip whoosh, jaw clack, dramatic sting (3-note brass) on the nod"
+    },
+    {
+     "start": 12.0,
+     "end": 15.0,
+     "lens": 35,
+     "cam": [
+      7.0,
+      4.2,
+      1.2
+     ],
+     "aim": [
+      7.2,
+      6.0,
+      1.0
+     ],
+     "move": "Locked off medium two-shot",
+     "action": {
+      "Tim": "Sits beside the skeleton at a single desk, deadpan stare into the lens",
+      "Skeleton": "Arm flops around Tim's shoulders (gravity, bounce twice), then waves slowly on the last 0.5 s, matching shot 1"
+     },
+     "sfx": "Bone rattle on the arm flop, ambience back in; cut on the wave into shot 1"
+    }
+   ],
+   "loop": "The skeleton's wave in the last 0.5 s matches its wave in shot 1, so the cut back to the start feels continuous.",
+   "hidden": "Rico and Dylan are holding hands before the teacher even says it; the skeleton is already waving at Tim in shot 1.",
+   "blender": "Skeleton needs a simple rig (spine, neck, jaw, 2 arms). Shot 2: use 2-frame smears or motion blur 0.5 for the spins. Clock second hand: driver on frame.",
+   "music": "No music until the sting in shot 5; then silence.",
+   "short": "Pick a partner"
+  },
+  {
+   "id": "own_voice",
+   "title": "Me hearing my own voice in a recording",
+   "hook": "Me hearing my own voice in a recording",
+   "star": "Tyrell",
+   "mood": "night",
+   "set": {
+    "name": "Tyrell's bedroom studio, 11 pm",
+    "size": [
+     4,
+     4,
+     2.6
+    ],
+    "description": "Small bedroom turned home studio. Desk against the back wall with a monitor, MIDI keyboard and a condenser mic on an arm with a pop filter. Gray acoustic foam panels on the walls, a purple and teal LED strip behind the desk, city lights in the window at night.",
+    "layout": [
+     {
+      "item": "Desk",
+      "x": 1.0,
+      "y": 3.2,
+      "w": 2.0,
+      "d": 0.7,
+      "note": "Black, cable mess underneath"
+     },
+     {
+      "item": "Monitor",
+      "x": 1.6,
+      "y": 3.6,
+      "w": 0.7,
+      "d": 0.1,
+      "note": "Shows a DAW with a waveform; track name: final_FINAL_v27.wav (hidden detail)"
+     },
+     {
+      "item": "Condenser mic + pop filter",
+      "x": 2.4,
+      "y": 3.0,
+      "w": 0.2,
+      "d": 0.2,
+      "note": "Gold mic on a boom arm"
+     },
+     {
+      "item": "Rolling chair",
+      "x": 1.8,
+      "y": 2.6,
+      "w": 0.6,
+      "d": 0.6,
+      "note": "Gaming chair, must roll back on the hit"
+     },
+     {
+      "item": "Acoustic foam",
+      "x": 0.0,
+      "y": 1.0,
+      "w": 0.05,
+      "d": 3.0,
+      "note": "Left and back walls, pyramid foam, dark gray"
+     },
+     {
+      "item": "LED strip",
+      "x": 0.8,
+      "y": 3.95,
+      "w": 2.4,
+      "d": 0.02,
+      "note": "Purple (#8A3CFF) to teal (#1FD1C1) gradient, the key color"
+     },
+     {
+      "item": "Window",
+      "x": 3.98,
+      "y": 1.2,
+      "w": 0.02,
+      "d": 1.4,
+      "note": "Right wall, blurred city lights"
+     },
+     {
+      "item": "Paper-plate 'Grammy'",
+      "x": 3.2,
+      "y": 3.9,
+      "w": 0.3,
+      "d": 0.05,
+      "note": "Framed on the wall, says GRAMMY in marker (hidden detail)"
+     },
+     {
+      "item": "Mini fridge",
+      "x": 3.3,
+      "y": 3.4,
+      "w": 0.5,
+      "d": 0.5,
+      "note": "Energy drinks on top"
+     }
+    ],
+    "palette": "Dark charcoal room (#1A1B22), purple and teal LED light, warm desk lamp (#FFB36B)",
+    "practicals": "LED strip (emission 6), monitor glow on his face (emission 3), small warm desk lamp."
+   },
+   "cast": [
+    {
+     "name": "Tyrell",
+     "role": "The artist",
+     "wardrobe": "Oversized purple hoodie, chain, closed-back headphones (rig them as a separate object he can throw)",
+     "start": [
+      1.8,
+      2.6
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 50,
+     "cam": [
+      1.8,
+      1.4,
+      1.25
+     ],
+     "aim": [
+      1.8,
+      2.6,
+      1.2
+     ],
+     "move": "Medium close, slight push",
+     "action": {
+      "Tyrell": "Headphones on, nodding confidently, cracks his knuckles, clicks play with a flourish"
+     },
+     "text": "HOOK: Me hearing my own voice in a recording",
+     "sfx": "Mouse click"
+    },
+    {
+     "start": 1.5,
+     "end": 4.0,
+     "lens": 85,
+     "cam": [
+      1.9,
+      2.8,
+      1.2
+     ],
+     "aim": [
+      1.6,
+      3.6,
+      1.15
+     ],
+     "move": "Insert over his shoulder on the monitor, waveform scrolling",
+     "action": {
+      "Tyrell": "Shoulder in foreground, still nodding at first, then stops"
+     },
+     "sfx": "His voice played back: \"Yo, what's up, it's Tyrell\" pitched up 3 semitones, nasal (high-pass 400 Hz), slightly off-key"
+    },
+    {
+     "start": 4.0,
+     "end": 8.0,
+     "lens": 35,
+     "cam": [
+      1.8,
+      1.6,
+      1.25
+     ],
+     "aim": [
+      1.8,
+      2.6,
+      1.25
+     ],
+     "move": "Dolly zoom (vertigo): camera pulls back 0.6 m while the lens goes 35 to 60 mm",
+     "action": {
+      "Tyrell": "Face drains: eyes widen, one eye twitches (2 times), lip quivers, sweat drop rolls"
+     },
+     "sfx": "Low horror drone rising, the playback keeps going, the LED flickers twice"
+    },
+    {
+     "start": 8.0,
+     "end": 10.0,
+     "lens": 28,
+     "cam": [
+      0.6,
+      1.2,
+      1.1
+     ],
+     "aim": [
+      1.8,
+      2.6,
+      1.3
+     ],
+     "move": "Low angle wide, locked",
+     "action": {
+      "Tyrell": "Rips the headphones off and hurls them over his shoulder toward the back-left foam wall"
+     },
+     "sfx": "Cable whip whoosh"
+    },
+    {
+     "start": 10.0,
+     "end": 12.0,
+     "lens": 28,
+     "cam": [
+      0.6,
+      1.2,
+      1.1
+     ],
+     "aim": [
+      1.8,
+      2.6,
+      1.3
+     ],
+     "move": "Same angle; 4-frame slow-mo on the hit, then real speed",
+     "action": {
+      "Headphones": "Hit the foam, bounce back like a boomerang (rigid body or keyed arc) and smack Tyrell in the face (payoff at 10.6 s)",
+      "Tyrell": "Head snaps back, the chair rolls back 0.8 m and spins half a turn"
+     },
+     "sfx": "Foam thud, comedic BONK on the face hit, chair wheels rolling"
+    },
+    {
+     "start": 12.0,
+     "end": 15.0,
+     "lens": 50,
+     "cam": [
+      1.8,
+      1.4,
+      1.25
+     ],
+     "aim": [
+      1.8,
+      2.6,
+      1.2
+     ],
+     "move": "Back to shot 1's framing",
+     "action": {
+      "Tyrell": "Stunned beat, headphones hanging crooked from one ear. He rolls back in, puts them on properly, nods confidently and reaches for play, matching shot 1"
+     },
+     "sfx": "Chair rolls in; cut on the click into shot 1"
+    }
+   ],
+   "loop": "He ends exactly where he started: headphones on, confident, clicking play.",
+   "hidden": "Track name final_FINAL_v27.wav on the monitor; a framed paper-plate Grammy on the wall.",
+   "blender": "Headphones are a separate object with a Child Of constraint to his head, switched off at the throw. Dolly zoom: keyframe focal length and camera y together. Cycles for the dolly-zoom close-up (shot 3) for clean skin and LED reflections.",
+   "music": "None; the bad playback is the soundtrack.",
+   "short": "Own voice"
+  },
+  {
+   "id": "thermostat",
+   "title": "Dad when the thermostat moves 1 degree",
+   "hook": "Dad when the thermostat moves 1 degree",
+   "star": "Tyrell's dad",
+   "mood": "golden",
+   "set": {
+    "name": "Living room and hallway, Sunday evening",
+    "size": [
+     8,
+     6,
+     2.7
+    ],
+    "description": "Suburban living room open to a hallway. Recliner facing a TV with football on, a coffee table in the middle of the room, a long rug, family photos up the hallway wall. The thermostat is on the hallway wall at eye height. Low sun through the front window.",
+    "layout": [
+     {
+      "item": "Recliner",
+      "x": 1.2,
+      "y": 3.6,
+      "w": 1.0,
+      "d": 1.0,
+      "note": "Worn brown leather, footrest up"
+     },
+     {
+      "item": "TV",
+      "x": 1.2,
+      "y": 0.3,
+      "w": 1.4,
+      "d": 0.2,
+      "note": "Football game; the score never changes (hidden detail)"
+     },
+     {
+      "item": "Coffee table",
+      "x": 3.0,
+      "y": 2.4,
+      "w": 1.2,
+      "d": 0.6,
+      "note": "Wood, remote and a newspaper on it; the dad leaps over it"
+     },
+     {
+      "item": "Rug",
+      "x": 2.0,
+      "y": 1.8,
+      "w": 3.0,
+      "d": 2.2,
+      "note": "Red patterned"
+     },
+     {
+      "item": "Side table + mug",
+      "x": 0.5,
+      "y": 3.9,
+      "w": 0.5,
+      "d": 0.5,
+      "note": "Mug says I'M NOT PAYING TO HEAT THE NEIGHBORHOOD"
+     },
+     {
+      "item": "Hallway",
+      "x": 6.0,
+      "y": 0.0,
+      "w": 2.0,
+      "d": 6.0,
+      "note": "Hardwood floor (socks slide on it), family photos on the wall"
+     },
+     {
+      "item": "Thermostat",
+      "x": 7.95,
+      "y": 3.0,
+      "w": 0.05,
+      "d": 0.12,
+      "note": "Digital, 1.5 m high, display goes 68 to 69 with a beep"
+     },
+     {
+      "item": "Front window",
+      "x": 0.0,
+      "y": 1.0,
+      "w": 0.05,
+      "d": 2.0,
+      "note": "Low golden sun, sheer curtains"
+     },
+     {
+      "item": "Ceiling fan",
+      "x": 3.0,
+      "y": 3.0,
+      "w": 1.2,
+      "d": 1.2,
+      "note": "Slowly turning"
+     }
+    ],
+    "palette": "Warm beige walls (#D8C6A6), oak floor (#9A6B3F), red rug (#8E2B2B), olive recliner light",
+    "practicals": "Floor lamp next to the recliner (warm), TV glow on his face."
+   },
+   "cast": [
+    {
+     "name": "Tyrell's dad",
+     "role": "Dad",
+     "wardrobe": "Cardigan, white tank, sweatpants, socks (no shoes), coffee mug",
+     "start": [
+      1.2,
+      3.6
+     ]
+    },
+    {
+     "name": "Gavin",
+     "role": "The culprit",
+     "wardrobe": "Hoodie, shorts",
+     "start": [
+      7.6,
+      3.0
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 35,
+     "cam": [
+      3.2,
+      1.4,
+      1.1
+     ],
+     "aim": [
+      1.2,
+      3.6,
+      0.9
+     ],
+     "move": "Medium, locked",
+     "action": {
+      "Tyrell's dad": "Reclined, sipping coffee contentedly, eyes half closed"
+     },
+     "text": "HOOK: Dad when the thermostat moves 1 degree",
+     "sfx": "TV football commentary low, fan hum"
+    },
+    {
+     "start": 1.5,
+     "end": 3.0,
+     "lens": 100,
+     "cam": [
+      7.4,
+      3.0,
+      1.5
+     ],
+     "aim": [
+      7.95,
+      3.0,
+      1.5
+     ],
+     "move": "Extreme close-up insert on the thermostat",
+     "action": {
+      "Thermostat": "Display 68 flips to 69 at 2.0 s"
+     },
+     "sfx": "Single beep, everything else drops out"
+    },
+    {
+     "start": 3.0,
+     "end": 5.0,
+     "lens": 50,
+     "cam": [
+      2.4,
+      2.6,
+      1.1
+     ],
+     "aim": [
+      1.2,
+      3.6,
+      1.0
+     ],
+     "move": "Slow push in to his face",
+     "action": {
+      "Tyrell's dad": "Freezes mid-sip, mug still tilted. Eyes open fully. At 4.3 s his head snaps 90 degrees toward the hallway (over-rotate 10 degrees, settle)"
+     },
+     "sfx": "Record scratch on the freeze, neck crack on the snap"
+    },
+    {
+     "start": 5.0,
+     "end": 9.0,
+     "lens": 24,
+     "cam": [
+      4.5,
+      0.4,
+      0.4
+     ],
+     "aim": [
+      4.5,
+      3.0,
+      1.0
+     ],
+     "move": "Low wide tracking along with him at 50% speed (slow motion)",
+     "action": {
+      "Tyrell's dad": "Launches out of the recliner, sprints in slow motion, cardigan flaps like a cape, leaps over the coffee table, lands and slides on his socks across the hardwood into the hallway",
+      "Mug": "Left floating mid-air for a beat, then drops back onto the side table upright"
+     },
+     "sfx": "Slowed-down epic choir, sock squeak on the slide"
+    },
+    {
+     "start": 9.0,
+     "end": 12.0,
+     "lens": 35,
+     "cam": [
+      6.2,
+      1.6,
+      1.4
+     ],
+     "aim": [
+      7.8,
+      3.0,
+      1.4
+     ],
+     "move": "Locked; he slides into frame and stops",
+     "action": {
+      "Tyrell's dad": "Arrives at the thermostat, finger raised to press it",
+      "Gavin": "Is already there, holding a lit lighter under the thermostat (payoff at 9.5 s). Both freeze, staring at each other."
+     },
+     "sfx": "Choir cuts out; lighter flame hiss; one awkward clock tick"
+    },
+    {
+     "start": 12.0,
+     "end": 15.0,
+     "lens": 35,
+     "cam": [
+      6.2,
+      1.6,
+      1.4
+     ],
+     "aim": [
+      7.8,
+      3.0,
+      1.4
+     ],
+     "move": "Same, then hard cut",
+     "action": {
+      "Gavin": "Closes the lighter, slips it into the dad's cardigan pocket, walks off whistling",
+      "Tyrell's dad": "Slowly turns to the camera, deadpan. At 14.6 s hard cut back to him in the recliner sipping (shot 1)"
+     },
+     "sfx": "Whistle, cut back into the TV ambience"
+    }
+   ],
+   "loop": "Smash cut from the hallway stare back to him calmly sipping in the recliner: the thermostat reads 68 again.",
+   "hidden": "The mug: I'M NOT PAYING TO HEAT THE NEIGHBORHOOD. The TV score is the same in every shot.",
+   "blender": "Shot 4: animate at real speed, retime to 50% with frame interpolation off (render at 60 fps and play at 30 for clean slow motion). Cardigan needs cloth or a few bones. Lighter flame: small emission + volume.",
+   "music": "Slow-motion choir in shot 4 only.",
+   "short": "Thermostat"
+  },
+  {
+   "id": "group_chat",
+   "title": "Me in the group chat after my message gets no reply",
+   "hook": "Me in the group chat after my message gets no reply",
+   "star": "Dylan",
+   "mood": "night",
+   "set": {
+    "name": "Dylan's bedroom at night, plus three quick cutaways",
+    "size": [
+     4,
+     4,
+     2.6
+    ],
+    "description": "Messy teen bedroom lit only by the phone and a bedside lamp. Bed against the back wall, posters, a laundry pile, a plant on the windowsill, a wall clock above the nightstand. Cutaways: Gavin on a couch, Tyrell in a parked car, Rico at a kitchen counter, each lit by their phone.",
+    "layout": [
+     {
+      "item": "Bed",
+      "x": 1.0,
+      "y": 2.2,
+      "w": 2.0,
+      "d": 1.6,
+      "note": "Gaming-print blanket, two pillows"
+     },
+     {
+      "item": "Nightstand + lamp",
+      "x": 3.1,
+      "y": 3.2,
+      "w": 0.5,
+      "d": 0.5,
+      "note": "Warm lamp, energy drink cans"
+     },
+     {
+      "item": "Wall clock",
+      "x": 3.3,
+      "y": 3.98,
+      "w": 0.3,
+      "d": 0.02,
+      "note": "Melts in shot 4 (shape key)"
+     },
+     {
+      "item": "Window + plant",
+      "x": 0.0,
+      "y": 2.6,
+      "w": 0.05,
+      "d": 1.0,
+      "note": "Moon outside; the plant wilts in shot 3 (shape key)"
+     },
+     {
+      "item": "Posters",
+      "x": 1.0,
+      "y": 3.98,
+      "w": 2.0,
+      "d": 0.02,
+      "note": "Game posters"
+     },
+     {
+      "item": "Laundry pile",
+      "x": 3.2,
+      "y": 1.0,
+      "w": 0.6,
+      "d": 0.6,
+      "note": "Corner"
+     }
+    ],
+    "palette": "Deep navy room (#121829), cold phone light (#BFD9FF), warm lamp (#FFB36B)",
+    "practicals": "Phone screen as the key light on his face (emission 8), bedside lamp as fill."
+   },
+   "cast": [
+    {
+     "name": "Dylan",
+     "role": "Sent the message",
+     "wardrobe": "Black hoodie, shorts, socks",
+     "start": [
+      2.0,
+      3.0
+     ]
+    },
+    {
+     "name": "Gavin",
+     "role": "Group chat (cutaway, couch)",
+     "wardrobe": "Hoodie",
+     "start": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Tyrell",
+     "role": "Group chat (cutaway, car)",
+     "wardrobe": "Purple tee",
+     "start": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Rico",
+     "role": "Group chat (cutaway, kitchen)",
+     "wardrobe": "Red jersey",
+     "start": [
+      0,
+      0
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 35,
+     "cam": [
+      2.0,
+      3.0,
+      2.4
+     ],
+     "aim": [
+      2.0,
+      3.0,
+      0.6
+     ],
+     "move": "Top-down overhead on the bed, locked",
+     "action": {
+      "Dylan": "Lying on his back, phone above his face, types fast and hits send with a big thumb press"
+     },
+     "text": "HOOK: Me in the group chat after my message gets no reply. Phone UI overlay (edit): chat 'the boys', his bubble 'yo who's down tmrw', 'Seen by 4'",
+     "sfx": "Typing taps, message send whoosh"
+    },
+    {
+     "start": 1.5,
+     "end": 4.0,
+     "lens": 35,
+     "cam": [
+      2.0,
+      3.0,
+      2.4
+     ],
+     "aim": [
+      2.0,
+      3.0,
+      0.6
+     ],
+     "move": "Same overhead",
+     "action": {
+      "Dylan": "Staring, thumb hovering, blinks; phone light flickers off and he taps it back on"
+     },
+     "text": "Time card: 1 minute later",
+     "sfx": "Clock tick"
+    },
+    {
+     "start": 4.0,
+     "end": 7.0,
+     "lens": 35,
+     "cam": [
+      2.0,
+      3.0,
+      2.4
+     ],
+     "aim": [
+      2.0,
+      3.0,
+      0.6
+     ],
+     "move": "Same overhead",
+     "action": {
+      "Dylan": "Same pose, cobwebs from his nose to the phone, dust on the blanket",
+      "Plant": "Wilted"
+     },
+     "text": "Time card: 1 hour later",
+     "sfx": "Wind howl, faint tumbleweed"
+    },
+    {
+     "start": 7.0,
+     "end": 9.0,
+     "lens": 35,
+     "cam": [
+      2.0,
+      3.0,
+      2.4
+     ],
+     "aim": [
+      2.0,
+      3.0,
+      0.6
+     ],
+     "move": "Same overhead",
+     "action": {
+      "Dylan": "Swap to a skeleton in the exact same pose, still holding the phone",
+      "Wall clock": "Melting down the wall"
+     },
+     "text": "Time card: 3 business days later",
+     "sfx": "Bone creak"
+    },
+    {
+     "start": 9.0,
+     "end": 12.0,
+     "lens": 35,
+     "cam": [
+      0,
+      0,
+      0
+     ],
+     "aim": [
+      0,
+      0,
+      0
+     ],
+     "move": "Three vertical thirds side by side (edit split screen), each a locked medium close of a face lit by a phone",
+     "action": {
+      "Gavin": "Phone buzzes, bursts out laughing",
+      "Tyrell": "Slaps the steering wheel laughing",
+      "Rico": "Spits out his drink laughing"
+     },
+     "text": "Phone UI overlay: a different meme posted by someone else, then 3 instant replies 'LMAOOO', '😂😂😂', 'DEAD' (payoff at 9.6 s)",
+     "sfx": "Three notification pings, three laughs"
+    },
+    {
+     "start": 12.0,
+     "end": 15.0,
+     "lens": 35,
+     "cam": [
+      2.0,
+      3.0,
+      2.4
+     ],
+     "aim": [
+      2.0,
+      3.0,
+      0.6
+     ],
+     "move": "Back to the overhead",
+     "action": {
+      "Skeleton Dylan": "Jaw falls off onto the pillow. The phone buzzes: overlay reply 'who's this'. Hard cut back to shot 1 as he sends again."
+     },
+     "sfx": "Jaw clatter, one ping, cut"
+    }
+   ],
+   "loop": "The last beat cuts back to him alive, sending the message again.",
+   "hidden": "The clock melts like a Dali painting; the meme they laugh at is a screenshot of Dylan's own unanswered message.",
+   "blender": "Shots 1-4 and 6 share one locked overhead camera: render them as one animation with swaps (Dylan rig to skeleton rig via hide_render keyframes). The phone UI is a 2D overlay in the edit, aligned to the phone's screen.",
+   "music": "None until the laughs; then silence.",
+   "short": "Group chat"
+  },
+  {
+   "id": "fridge",
+   "title": "How it feels opening the fridge for the 8th time",
+   "hook": "How it feels opening the fridge for the 8th time",
+   "star": "Rico",
+   "mood": "night",
+   "set": {
+    "name": "Kitchen, 2:13 am",
+    "size": [
+     5,
+     4,
+     2.6
+    ],
+    "description": "Dark kitchen in the middle of the night. The only real light is the fridge interior when it opens, plus a green microwave clock. Counter with an empty chip bag, a sink with dishes, a window with the moon.",
+    "layout": [
+     {
+      "item": "Fridge",
+      "x": 3.8,
+      "y": 3.2,
+      "w": 0.9,
+      "d": 0.75,
+      "note": "Stainless, door opens toward camera-left; interior: one egg, mustard, baking soda, an empty ice tray. The interior LED (cold white, emission 15) is the key light."
+     },
+     {
+      "item": "Counter",
+      "x": 0.5,
+      "y": 3.3,
+      "w": 3.2,
+      "d": 0.65,
+      "note": "Empty chip bag, crumbs, a single sad grape"
+     },
+     {
+      "item": "Microwave",
+      "x": 1.4,
+      "y": 3.5,
+      "w": 0.5,
+      "d": 0.4,
+      "note": "Green clock reads 2:13 AM"
+     },
+     {
+      "item": "Sink + dishes",
+      "x": 2.4,
+      "y": 3.4,
+      "w": 0.8,
+      "d": 0.5,
+      "note": "Stack of dishes"
+     },
+     {
+      "item": "Window",
+      "x": 2.2,
+      "y": 3.98,
+      "w": 1.0,
+      "d": 0.02,
+      "note": "Moon, blue fill"
+     }
+    ],
+    "palette": "Black-blue kitchen (#0E1320), fridge light cold (#E8F3FF), microwave green (#3BFF8A); the feast is warm gold (#FFC56A)",
+    "practicals": "Fridge interior light keyed on and off with the door; microwave clock glow."
+   },
+   "cast": [
+    {
+     "name": "Rico",
+     "role": "Hungry at 2 am",
+     "wardrobe": "Oversized tee, pajama pants, one sock",
+     "start": [
+      3.6,
+      2.4
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 24,
+     "cam": [
+      3.8,
+      3.5,
+      1.3
+     ],
+     "aim": [
+      3.6,
+      2.4,
+      1.5
+     ],
+     "move": "Inside-the-fridge POV, looking out past the egg and the mustard",
+     "action": {
+      "Rico": "Door swings open, light floods his face, he leans in hopefully"
+     },
+     "text": "HOOK: How it feels opening the fridge for the 8th time",
+     "sfx": "Fridge seal pop, compressor hum"
+    },
+    {
+     "start": 1.5,
+     "end": 4.0,
+     "lens": 35,
+     "cam": [
+      2.6,
+      1.6,
+      1.4
+     ],
+     "aim": [
+      3.6,
+      2.6,
+      1.4
+     ],
+     "move": "Medium from the side",
+     "action": {
+      "Rico": "Stares, sighs (shoulders drop), closes the door slowly. Room goes dark."
+     },
+     "text": "Counter top-left: 8",
+     "sfx": "Sigh, door thud"
+    },
+    {
+     "start": 4.0,
+     "end": 6.0,
+     "lens": 24,
+     "cam": [
+      3.8,
+      3.5,
+      1.3
+     ],
+     "aim": [
+      3.6,
+      2.4,
+      1.5
+     ],
+     "move": "Inside-the-fridge POV",
+     "action": {
+      "Rico": "Opens again immediately, same hopeful lean",
+      "Egg": "Rolls 2 cm (its little face looks worried)"
+     },
+     "text": "Counter: 9",
+     "sfx": "Seal pop"
+    },
+    {
+     "start": 6.0,
+     "end": 8.0,
+     "lens": 35,
+     "cam": [
+      2.6,
+      1.6,
+      1.4
+     ],
+     "aim": [
+      3.6,
+      2.6,
+      1.4
+     ],
+     "move": "Medium",
+     "action": {
+      "Rico": "Closes, paces two steps away, spins back and opens again"
+     },
+     "text": "Counter: 10",
+     "sfx": "Footsteps, seal pop"
+    },
+    {
+     "start": 8.0,
+     "end": 12.0,
+     "lens": 24,
+     "cam": [
+      3.8,
+      3.5,
+      1.3
+     ],
+     "aim": [
+      3.6,
+      2.4,
+      1.5
+     ],
+     "move": "Inside-the-fridge POV, slow push out",
+     "action": {
+      "Fridge": "Warm gold light floods out: inside is a glowing feast (roast turkey, pizza, a 3-tier cake, sparkles) (payoff at 8.6 s)",
+      "Rico": "Squints, scans it, says 'nothing to eat' (lip sync), closes the door unimpressed"
+     },
+     "text": "Counter: 11",
+     "sfx": "Angel choir hit on the reveal, cut dead on the door close"
+    },
+    {
+     "start": 12.0,
+     "end": 15.0,
+     "lens": 24,
+     "cam": [
+      3.8,
+      3.5,
+      1.3
+     ],
+     "aim": [
+      3.6,
+      2.4,
+      1.5
+     ],
+     "move": "Inside-the-fridge POV, back to shot 1's framing",
+     "action": {
+      "Rico": "Comes back and opens it again: one egg, mustard, baking soda. Leans in hopefully, matching shot 1."
+     },
+     "text": "Counter: 12",
+     "sfx": "Seal pop; cut into shot 1"
+    }
+   ],
+   "loop": "The final open matches the first open from inside the fridge.",
+   "hidden": "The egg has a little drawn-on face that changes expression every time the door opens (worried, panicked, relieved, smug).",
+   "blender": "Fridge POV camera sits behind the shelves; give the shelves a little depth of field. Light the feast with its own warm area light keyed only on the reveal. Egg face: image texture swap per open.",
+   "music": "None except the choir hit.",
+   "short": "Fridge, 8th time"
+  },
+  {
+   "id": "quick_at_gym",
+   "title": "When someone says \"I'll be quick\" at the gym",
+   "hook": "When someone says \"I'll be quick\" at the gym",
+   "star": "Gavin",
+   "mood": "office",
+   "set": {
+    "name": "Small gym, all day and all night",
+    "size": [
+     10,
+     8,
+     3.2
+    ],
+    "description": "Neighborhood gym: a bench press station center frame, a squat rack, a dumbbell rack, a mirror wall, black rubber floor, windows along the back wall whose sky goes day, sunset, night and sunrise. Wall clock, a NO PHONES sign, a water fountain.",
+    "layout": [
+     {
+      "item": "Bench press",
+      "x": 4.5,
+      "y": 3.5,
+      "w": 1.8,
+      "d": 1.2,
+      "note": "Loaded bar (2 x 20 kg plates), padded bench"
+     },
+     {
+      "item": "Squat rack",
+      "x": 7.5,
+      "y": 4.5,
+      "w": 1.5,
+      "d": 1.5,
+      "note": "Chalk dust on the bar"
+     },
+     {
+      "item": "Dumbbell rack",
+      "x": 1.0,
+      "y": 6.5,
+      "w": 2.5,
+      "d": 0.6,
+      "note": "Rainbow color-coded dumbbells"
+     },
+     {
+      "item": "Mirror wall",
+      "x": 0.0,
+      "y": 2.0,
+      "w": 0.05,
+      "d": 5.0,
+      "note": "Left wall: shows Dylan's phone screen in reflection (hidden detail)"
+     },
+     {
+      "item": "Windows",
+      "x": 2.0,
+      "y": 7.98,
+      "w": 6.0,
+      "d": 0.02,
+      "note": "Sky time-lapse: day, sunset, night (stars), sunrise"
+     },
+     {
+      "item": "Wall clock",
+      "x": 5.0,
+      "y": 7.98,
+      "w": 0.4,
+      "d": 0.02,
+      "note": "Hands spin during the time-lapse"
+     },
+     {
+      "item": "NO PHONES sign",
+      "x": 3.6,
+      "y": 7.98,
+      "w": 0.5,
+      "d": 0.02,
+      "note": "Right above Dylan"
+     },
+     {
+      "item": "Water fountain",
+      "x": 9.6,
+      "y": 2.0,
+      "w": 0.4,
+      "d": 0.4,
+      "note": "Steel"
+     }
+    ],
+    "palette": "Black rubber floor (#16161A), concrete walls (#8C8C8C), red and yellow equipment accents (#D9352B, #F2C230)",
+    "practicals": "Overhead strip lights (switch off at night in shot 3, leaving one caged work light)."
+   },
+   "cast": [
+    {
+     "name": "Gavin",
+     "role": "Waiting for the bench",
+     "wardrobe": "Tank top, towel on shoulder, water bottle",
+     "start": [
+      4.5,
+      2.6
+     ]
+    },
+    {
+     "name": "Dylan",
+     "role": "'I'll be quick'",
+     "wardrobe": "Hoodie in the gym, AirPods, phone",
+     "start": [
+      4.5,
+      3.5
+     ]
+    },
+    {
+     "name": "Tim",
+     "role": "Night janitor",
+     "wardrobe": "Gray coveralls, mop and bucket",
+     "start": [
+      8.0,
+      6.0
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 35,
+     "cam": [
+      4.5,
+      0.8,
+      1.3
+     ],
+     "aim": [
+      4.5,
+      3.2,
+      1.0
+     ],
+     "move": "Medium two-shot, locked",
+     "action": {
+      "Dylan": "Sits on the bench, phone out, holds up one finger: \"I'll be quick.\" (lip sync)",
+      "Gavin": "Standing, towel on shoulder, nods politely"
+     },
+     "text": "HOOK: When someone says \"I'll be quick\" at the gym",
+     "sfx": "Gym ambience, clanking plates, his line"
+    },
+    {
+     "start": 1.5,
+     "end": 6.0,
+     "lens": 24,
+     "cam": [
+      8.8,
+      0.8,
+      2.2
+     ],
+     "aim": [
+      4.5,
+      4.0,
+      1.0
+     ],
+     "move": "Locked wide; time-lapse",
+     "action": {
+      "Sky": "Day to sunset to night",
+      "Clock": "Hands spin",
+      "Background members": "Zip around as motion-blur streaks",
+      "Gavin": "Pose changes every 0.75 s: leaning, sitting on a plate, lying on the floor, doing a plank, asleep",
+      "Dylan": "Never moves, scrolling"
+     },
+     "sfx": "Fast-forward whir, a clock ticking very fast"
+    },
+    {
+     "start": 6.0,
+     "end": 8.0,
+     "lens": 24,
+     "cam": [
+      8.8,
+      0.8,
+      2.2
+     ],
+     "aim": [
+      4.5,
+      4.0,
+      1.0
+     ],
+     "move": "Same, real speed",
+     "action": {
+      "Lights": "Overhead strips click off; one caged work light remains",
+      "Tim": "Janitor mops around Gavin, who lies on the floor, without looking at him",
+      "Dylan": "Still scrolling"
+     },
+     "sfx": "Breaker clunk, mop squelch, a distant cricket"
+    },
+    {
+     "start": 8.0,
+     "end": 11.0,
+     "lens": 50,
+     "cam": [
+      4.5,
+      1.6,
+      1.0
+     ],
+     "aim": [
+      4.5,
+      3.0,
+      0.8
+     ],
+     "move": "Slow push in",
+     "action": {
+      "Sky": "Sunrise light pours in",
+      "Gavin": "Sits up with a full beard (shape key / hair particle grow) and cobwebs on his shoulders",
+      "Dylan": "Finally stands up, stretches"
+     },
+     "sfx": "Rooster crow, birds"
+    },
+    {
+     "start": 11.0,
+     "end": 13.0,
+     "lens": 50,
+     "cam": [
+      4.5,
+      1.6,
+      1.0
+     ],
+     "aim": [
+      4.5,
+      3.0,
+      0.8
+     ],
+     "move": "Locked",
+     "action": {
+      "Dylan": "Looks at Gavin, says \"One more set\" (lip sync), sits back down (payoff at 11.4 s)",
+      "Gavin": "Eye twitch, slow blink"
+     },
+     "sfx": "His line, a single sad trombone note"
+    },
+    {
+     "start": 13.0,
+     "end": 15.0,
+     "lens": 35,
+     "cam": [
+      4.5,
+      0.8,
+      1.3
+     ],
+     "aim": [
+      4.5,
+      3.2,
+      1.0
+     ],
+     "move": "Hard cut to shot 1's framing, day light",
+     "action": {
+      "Gavin": "Clean-shaven again, towel on shoulder",
+      "Dylan": "Sits on the bench holding up one finger, matching shot 1"
+     },
+     "sfx": "Gym ambience back; cut into shot 1"
+    }
+   ],
+   "loop": "Ends on shot 1's daylight framing with Dylan raising his finger again.",
+   "hidden": "The NO PHONES sign hangs right above Dylan; the mirror shows him on a different app in every shot.",
+   "blender": "Time-lapse: keyframe the sun lamp angle and the world color across 135 frames; background members as motion-blurred duplicates on fast paths. Beard: shape key or hair curves with a grow modifier.",
+   "music": "Elevator-style gym music under shots 1-2, gone after the lights go out.",
+   "short": "\"I'll be quick\""
+  },
+  {
+   "id": "party_dance",
+   "title": "The one friend at the party who \"can dance\"",
+   "hook": "The one friend at the party who \"can dance\"",
+   "star": "Tim",
+   "mood": "drama",
+   "set": {
+    "name": "House party living room, 11 pm",
+    "size": [
+     7,
+     6,
+     2.7
+    ],
+    "description": "Living room cleared for a party: couch pushed to the wall, string lights across the ceiling, a purple and blue LED strip, a disco ball, a speaker on a side table, a snack table with chips, pizza boxes and red cups. A rug in the middle of the floor (its edge matters). The front door is on the right wall.",
+    "layout": [
+     {
+      "item": "Dance floor rug",
+      "x": 2.5,
+      "y": 2.0,
+      "w": 2.4,
+      "d": 1.8,
+      "note": "Thin, slippery edge facing the snack table"
+     },
+     {
+      "item": "Snack table",
+      "x": 2.8,
+      "y": 4.8,
+      "w": 1.6,
+      "d": 0.7,
+      "note": "Chips bowls, 2 pizza boxes, a pyramid of red cups (all rigid bodies for the crash)"
+     },
+     {
+      "item": "Couch",
+      "x": 0.2,
+      "y": 3.0,
+      "w": 0.9,
+      "d": 2.2,
+      "note": "Pushed against the left wall, coats piled on it"
+     },
+     {
+      "item": "Speaker + DJ spot",
+      "x": 5.6,
+      "y": 4.8,
+      "w": 0.6,
+      "d": 0.5,
+      "note": "Tyrell DJs from a laptop here"
+     },
+     {
+      "item": "Disco ball",
+      "x": 3.5,
+      "y": 3.0,
+      "w": 0.3,
+      "d": 0.3,
+      "note": "Ceiling, spins; light it with a spot for moving reflections"
+     },
+     {
+      "item": "String lights",
+      "x": 0.5,
+      "y": 0.5,
+      "w": 6.0,
+      "d": 5.0,
+      "note": "Warm bulbs zig-zag across the ceiling"
+     },
+     {
+      "item": "LED strip",
+      "x": 0.0,
+      "y": 5.95,
+      "w": 7.0,
+      "d": 0.02,
+      "note": "Purple (#7A3CFF) and blue (#3C7BFF) along the back wall"
+     },
+     {
+      "item": "Front door",
+      "x": 6.98,
+      "y": 1.5,
+      "w": 0.02,
+      "d": 1.0,
+      "note": "Opens inward; bright porch light behind it"
+     }
+    ],
+    "palette": "Dark room (#14121C), purple and blue LEDs, warm string lights (#FFC873), red cups (#D7262B)",
+    "practicals": "String lights, LED strip, the disco ball spot, porch light through the door."
+   },
+   "cast": [
+    {
+     "name": "Tim",
+     "role": "The friend who 'can dance'",
+     "wardrobe": "Unbuttoned short-sleeve shirt over a tee, sunglasses at night",
+     "start": [
+      6.8,
+      1.5
+     ]
+    },
+    {
+     "name": "Tyrell",
+     "role": "DJ",
+     "wardrobe": "Purple hoodie, headphones around his neck",
+     "start": [
+      5.6,
+      4.6
+     ]
+    },
+    {
+     "name": "Gavin",
+     "role": "Party guest",
+     "wardrobe": "Denim jacket, red cup",
+     "start": [
+      1.6,
+      2.4
+     ]
+    },
+    {
+     "name": "Dylan",
+     "role": "Party guest",
+     "wardrobe": "Black hoodie",
+     "start": [
+      2.0,
+      1.2
+     ]
+    },
+    {
+     "name": "Rico",
+     "role": "Party guest",
+     "wardrobe": "Red jersey",
+     "start": [
+      4.6,
+      1.6
+     ]
+    },
+    {
+     "name": "Tyrell's dad",
+     "role": "Eating pizza by the snacks (every shot)",
+     "wardrobe": "Cardigan",
+     "start": [
+      2.2,
+      5.0
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 1.5,
+     "lens": 24,
+     "cam": [
+      0.6,
+      0.6,
+      1.6
+     ],
+     "aim": [
+      3.5,
+      3.0,
+      1.1
+     ],
+     "move": "Wide from the corner, slow drift right",
+     "action": {
+      "Guests": "Chill bob-dancing, chatting",
+      "Tyrell": "Nodding at the laptop",
+      "Tyrell's dad": "Eating a slice of pizza"
+     },
+     "text": "HOOK: The one friend at the party who \"can dance\"",
+     "sfx": "Chill party beat, chatter"
+    },
+    {
+     "start": 1.5,
+     "end": 3.0,
+     "lens": 35,
+     "cam": [
+      3.0,
+      2.0,
+      1.3
+     ],
+     "aim": [
+      6.9,
+      1.5,
+      1.4
+     ],
+     "move": "Reverse angle on the door",
+     "action": {
+      "Tim": "Door bursts open, he stands backlit in the porch light, slides his sunglasses down",
+      "Guests": "All heads turn"
+     },
+     "sfx": "Record scratch, the music stops"
+    },
+    {
+     "start": 3.0,
+     "end": 4.0,
+     "lens": 50,
+     "cam": [
+      4.8,
+      3.2,
+      1.4
+     ],
+     "aim": [
+      5.6,
+      4.6,
+      1.3
+     ],
+     "move": "Quick insert on the DJ",
+     "action": {
+      "Tim": "Points at Tyrell (off screen)",
+      "Tyrell": "Nods and slams the space bar"
+     },
+     "sfx": "Bass drop into a hype beat (royalty-free on YouTube; swap in the trending sound on TikTok)"
+    },
+    {
+     "start": 4.0,
+     "end": 10.0,
+     "lens": 28,
+     "cam": [
+      3.5,
+      0.5,
+      1.2
+     ],
+     "aim": [
+      3.5,
+      2.6,
+      1.0
+     ],
+     "move": "Low angle, circling 40 degrees around him; slow-mo ramp to 40% on a spin at 8.0-8.6 s",
+     "action": {
+      "Tim": "A clean, on-beat dance routine (match a trending dance from video with Rig Tools; 8 counts), ending in a big final pose stepping toward the rug edge",
+      "Guests": "Hype reactions: Gavin covers his mouth, Rico films on his phone, Dylan jumps",
+      "Disco ball": "Spinning, reflections racing across everyone",
+      "Tyrell's dad": "New slice of pizza"
+     },
+     "sfx": "Hype beat, crowd cheers on the spin"
+    },
+    {
+     "start": 10.0,
+     "end": 12.0,
+     "lens": 24,
+     "cam": [
+      1.4,
+      3.0,
+      0.6
+     ],
+     "aim": [
+      3.2,
+      4.2,
+      0.8
+     ],
+     "move": "Low side angle; 50% slow motion on the impact",
+     "action": {
+      "Tim": "His final step lands on the rug edge; the rug slides out, he flies horizontally and crashes into the snack table (payoff at 10.4 s)",
+      "Snack table": "Chips explode upward in slow motion, the red cup pyramid scatters, pizza boxes flip",
+      "Tyrell's dad": "Calmly lifts his slice out of the way"
+     },
+     "sfx": "Rug zip, the music cuts dead, a huge crash, chips raining"
+    },
+    {
+     "start": 12.0,
+     "end": 15.0,
+     "lens": 35,
+     "cam": [
+      2.0,
+      3.0,
+      1.0
+     ],
+     "aim": [
+      3.4,
+      4.8,
+      0.5
+     ],
+     "move": "Locked, silence",
+     "action": {
+      "Tim": "Buried in chips. One hand rises out of the pile holding a full red cup, perfectly upright, not a drop spilled",
+      "Guests": "A beat of silence, then everyone cheers and jumps; hard cut to shot 1"
+     },
+     "sfx": "Silence, one chip crunch, crowd roar; cut into shot 1's music"
+    }
+   ],
+   "loop": "The cheer cuts into shot 1's chill party, as if the night starts over.",
+   "hidden": "Tyrell's dad eats a new slice of pizza in every shot, and calmly saves his slice in the crash.",
+   "blender": "Dance: use Rig Tools video-to-motion on a trending dance reference, then clean up foot contacts. Crash: rigid bodies for cups, boxes and chips (bake, then cache). Disco ball: a spot light through a sphere with a mirror-tile normal map, or a light texture.",
+   "music": "Royalty-free hype beat on YouTube; add the trending sound in the TikTok app if posted there.",
+   "short": "Can dance"
+  }
+ ]
+}
