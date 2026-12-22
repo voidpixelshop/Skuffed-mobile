@@ -1,5 +1,5 @@
 {
- "format": "Skuffed storyboard v1. All boards 15 s at 30 fps (frames 1-450). Room coordinates in meters: x left to right, y from the front wall (camera side, y=0) to the back wall; z up. Camera pos is [x, y, z], aim is the point it looks at. Lighting moods are skuffed_look.light_rig moods. Text overlays are added in the edit, not in 3D.",
+ "format": "Skuffed storyboard v1. 30 fps; boards are 15 s (frames 1-450) unless the board says otherwise. Room coordinates in meters: x left to right, y from the front wall (camera side, y=0) to the back wall; z up. Camera pos is [x, y, z], aim is the point it looks at. Lighting moods are skuffed_look.light_rig moods. Text overlays are added in the edit, not in 3D.",
  "rules": [
   "Hook text on screen from frame 1 (top, Anton 74 px, white with black outline, y=230), off at 2.5 s.",
   "Payoff lands before 70% of the length (by 10.5 s); loud SFX on the payoff frame.",
@@ -1757,6 +1757,428 @@
    "blender": "Dance: use Rig Tools video-to-motion on a trending dance reference, then clean up foot contacts. Crash: rigid bodies for cups, boxes and chips (bake, then cache). Disco ball: a spot light through a sphere with a mirror-tile normal map, or a light texture.",
    "music": "Royalty-free hype beat on YouTube; add the trending sound in the TikTok app if posted there.",
    "short": "Can dance"
+  },
+  {
+   "id": "high_noon",
+   "title": "High Noon",
+   "short": "High Noon",
+   "hook": "HIGH NOON, small line under it: me vs my best friend over absolutely nothing",
+   "star": "Gavin and Dylan",
+   "mood": "golden",
+   "set": {
+    "name": "Ghost town main street, late afternoon",
+    "size": [
+     16,
+     40,
+     9
+    ],
+    "description": "A dead Old West town. One dirt street, 8 m wide, runs from the far desert end (y = 40) to the camera end (y = 0) between leaning grey wooden buildings. Nobody has lived here for years: missing planks, broken shutters, sand piled against the doors. Wind blows across the street from left to right in every shot, carrying dust.",
+    "layout": [
+     {
+      "item": "Dirt street",
+      "x": 4,
+      "y": 0,
+      "w": 8,
+      "d": 40,
+      "note": "Pale packed dirt, wagon ruts, loose sand that lifts in the wind"
+     },
+     {
+      "item": "Saloon",
+      "x": 12,
+      "y": 14,
+      "w": 4,
+      "d": 7,
+      "note": "Two floors, swinging doors, faded SALOON sign hanging from one chain"
+     },
+     {
+      "item": "Saloon porch roof",
+      "x": 11,
+      "y": 14,
+      "w": 1,
+      "d": 7,
+      "note": "Slopes toward the street, 3.0 m high; Dylan rolls off it"
+     },
+     {
+      "item": "Dylan's window",
+      "x": 11.95,
+      "y": 17.1,
+      "w": 0.1,
+      "d": 1.4,
+      "note": "Upstairs, sill 3.5 m, top 4.9 m; dirty breakaway glass, torn curtain"
+     },
+     {
+      "item": "General store",
+      "x": 0,
+      "y": 16,
+      "w": 4,
+      "d": 7,
+      "note": "Boarded windows, empty barrels"
+     },
+     {
+      "item": "Bank",
+      "x": 0,
+      "y": 24,
+      "w": 4,
+      "d": 7,
+      "note": "Door hanging open, sand inside"
+     },
+     {
+      "item": "Undertaker",
+      "x": 12,
+      "y": 22,
+      "w": 4,
+      "d": 6,
+      "note": "Two open pine coffins standing outside, just the right size"
+     },
+     {
+      "item": "Jail",
+      "x": 0,
+      "y": 6,
+      "w": 4,
+      "d": 7,
+      "note": "Bars on the window, WANTED posters flapping"
+     },
+     {
+      "item": "Stable",
+      "x": 12,
+      "y": 5,
+      "w": 4,
+      "d": 6,
+      "note": "Collapsed roof"
+     },
+     {
+      "item": "Hitching post",
+      "x": 9.8,
+      "y": 24.4,
+      "w": 0.1,
+      "d": 1.8,
+      "note": "The horse waits beside it"
+     },
+     {
+      "item": "Water trough",
+      "x": 10.2,
+      "y": 20.6,
+      "w": 0.7,
+      "d": 1.8,
+      "note": "Dry and cracked"
+     },
+     {
+      "item": "Town sign",
+      "x": 4.3,
+      "y": 32,
+      "w": 0.2,
+      "d": 1.4,
+      "note": "GRAVEL GULCH, POP. 2. The number is on a loose plate"
+     },
+     {
+      "item": "Second town sign",
+      "x": 10.9,
+      "y": 9.5,
+      "w": 0.2,
+      "d": 1.2,
+      "note": "Same sign at the other end of town, for the last shot; loose plate too"
+     },
+     {
+      "item": "Tumbleweed",
+      "x": 4.5,
+      "y": 18,
+      "w": 0.6,
+      "d": 0.6,
+      "note": "Rolls left to right across the street in shot 10"
+     }
+    ],
+    "palette": "Dust tan street (#C9A878), bleached grey wood (#8C8072), burnt orange sky (#E08A4A), long blue-brown shadows (#4A4038)",
+    "practicals": "One low sun behind Gavin as he rides in, so he starts as a silhouette with a glowing dust edge. No lamps lit anywhere in town."
+   },
+   "cast": [
+    {
+     "name": "Gavin",
+     "role": "The stranger",
+     "wardrobe": "Brown wide-brim cowboy hat, long tan duster coat that catches the wind, dark vest, red neckerchief, gun belt on the right hip, boots with spurs",
+     "start": [
+      8,
+      36
+     ]
+    },
+    {
+     "name": "Dylan",
+     "role": "The rival",
+     "wardrobe": "Black cowboy hat, black vest over a white shirt, string tie, big silver belt buckle, gun belt on the right hip, boots",
+     "start": [
+      12.7,
+      17.5
+     ]
+    },
+    {
+     "name": "Horse",
+     "role": "Unimpressed witness",
+     "wardrobe": "Chestnut, western saddle, bridle, reins, bedroll",
+     "start": [
+      8,
+      37.2
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 2.8,
+     "lens": 50,
+     "cam": [
+      8,
+      22,
+      0.5
+     ],
+     "aim": [
+      8,
+      30,
+      1.6
+     ],
+     "move": "Very low, locked. Heat shimmer, dust blowing across the lens",
+     "action": {
+      "Gavin": "Rides out of a wall of dust, straight at the camera, at a slow walk. Hips roll with the horse, reins in the left hand, head down so the hat hides his face. Passes the POP. 2 sign. At 2.2 s he lifts his chin and his eyes show",
+      "Horse": "Slow four-beat walk, head nodding, mane and tail blown left to right"
+     },
+     "sfx": "Wind, slow hoofbeats, saddle creak, one lonely whistled note",
+     "text": "HIGH NOON / me vs my best friend over absolutely nothing (off at 2.5 s)"
+    },
+    {
+     "start": 2.8,
+     "end": 4.2,
+     "lens": 85,
+     "cam": [
+      9.9,
+      23.6,
+      0.35
+     ],
+     "aim": [
+      8.7,
+      25,
+      0.3
+     ],
+     "move": "Close-up at ground level, locked",
+     "action": {
+      "Gavin": "Dismounts on the horse's left side (toward the saloon): the right leg swings over out of frame, then his boot lands hard at 3.5 s. Dust puffs, the spur spins and stops. The second boot lands beside it",
+      "Horse": "Hooves shift one step, tail flicks"
+     },
+     "sfx": "Leather creak, heavy boot thud, spur jingle"
+    },
+    {
+     "start": 4.2,
+     "end": 6.6,
+     "lens": 24,
+     "cam": [
+      9.6,
+      26.2,
+      0.4
+     ],
+     "aim": [
+      8.3,
+      18,
+      1.6
+     ],
+     "move": "Low and wide from behind him, creeping forward with him",
+     "action": {
+      "Gavin": "Takes two slow, dramatic steps into town, landing at 5.0 s and 6.0 s, and stops at (8.3, 22). Duster flaps, right hand hangs loose by the holster. He tips his hat brim down with one finger",
+      "Horse": "Stays by the hitching post at the right edge of frame, watching him go"
+     },
+     "sfx": "Step, jingle. Step, jingle. Loose shutter bangs once"
+    },
+    {
+     "start": 6.6,
+     "end": 8.6,
+     "lens": 28,
+     "cam": [
+      13.6,
+      16.9,
+      4.7
+     ],
+     "aim": [
+      8.3,
+      22,
+      1.3
+     ],
+     "move": "View from the upstairs window, slight handheld breathing",
+     "action": {
+      "Dylan": "Dark silhouette at the edge of frame, only his hat and shoulder. He leans in, wipes a clean circle in the dirty glass with his sleeve, and goes still",
+      "Gavin": "Small in the street below, seen through the glass, slowly turning his head from building to building"
+     },
+     "sfx": "Wind muffled from indoors, floorboard creak, Dylan breathing, sleeve squeak on glass"
+    },
+    {
+     "start": 8.6,
+     "end": 9.6,
+     "lens": 100,
+     "cam": [
+      8.6,
+      20.6,
+      1.7
+     ],
+     "aim": [
+      8.3,
+      22,
+      1.72
+     ],
+     "move": "Extreme close-up on his eyes under the brim",
+     "action": {
+      "Gavin": "Eyes narrow, then flick up to the window. One eyebrow twitches"
+     },
+     "sfx": "Everything drops out except the wind, then one low guitar note"
+    },
+    {
+     "start": 9.6,
+     "end": 10.6,
+     "lens": 35,
+     "cam": [
+      9.6,
+      19.8,
+      1.0
+     ],
+     "aim": [
+      8.3,
+      22,
+      1.5
+     ],
+     "move": "Low angle, tiny camera kick on the shot",
+     "action": {
+      "Gavin": "Whips the revolver up toward the window and fires once at 10.1 s. Arm recoils, coat snaps, hat stays on"
+     },
+     "sfx": "Fast holster slide, one huge gunshot that echoes down the street"
+    },
+    {
+     "start": 10.6,
+     "end": 12.0,
+     "lens": 28,
+     "cam": [
+      7.6,
+      20,
+      1.2
+     ],
+     "aim": [
+      11.8,
+      17.8,
+      4.0
+     ],
+     "move": "Low angle looking up, camera tilts down with him",
+     "action": {
+      "Dylan": "Dives head first out through the window, arms out, yelling, glass and curtain bursting around him. Hits the porch roof on his shoulder and rolls off the edge. His hat floats behind him in the air"
+     },
+     "sfx": "Glass burst, Dylan's yell, wood crunch"
+    },
+    {
+     "start": 12.0,
+     "end": 13.6,
+     "lens": 28,
+     "cam": [
+      7.4,
+      19.4,
+      0.5
+     ],
+     "aim": [
+      8.8,
+      15.4,
+      1.0
+     ],
+     "move": "Low, locked, from Gavin's side",
+     "action": {
+      "Dylan": "Lands at (9.6, 16) in a shoulder roll, comes up onto his feet at (8.3, 14) facing Gavin, and plants his boots wide. At 13.2 s his hat drops out of the sky onto his head, perfectly straight. He doesn't react to it"
+     },
+     "sfx": "Thump, dust burst, boots skid, soft hat plop"
+    },
+    {
+     "start": 13.6,
+     "end": 16.8,
+     "lens": 50,
+     "cam": [
+      8.7,
+      15.6,
+      1.6
+     ],
+     "aim": [
+      8.3,
+      14,
+      1.65
+     ],
+     "move": "Slow push in to a close-up",
+     "action": {
+      "Dylan": "Squints, chews on nothing, then says it slow in a thick southern accent. Lip sync to the recorded take. Tiny nod on the word 'us'"
+     },
+     "sfx": "Dialogue, wind low underneath, nothing else",
+     "text": "Caption: This town isn't big enough for the 2 of us."
+    },
+    {
+     "start": 16.8,
+     "end": 18.4,
+     "lens": 40,
+     "cam": [
+      8.9,
+      12.6,
+      1.0
+     ],
+     "aim": [
+      8.3,
+      22,
+      1.3
+     ],
+     "move": "From behind Dylan's hip, his gun hand big in the foreground, Gavin small down the street",
+     "action": {
+      "Dylan": "Fingers wiggle over the holster",
+      "Gavin": "8 m away, feet wide, brushes his coat back off his gun",
+      "Tumbleweed": "Rolls between them, left to right, gone by 18.1 s"
+     },
+     "sfx": "Whistle and guitar build, tumbleweed scratch, then total silence for the last 0.3 s"
+    },
+    {
+     "start": 18.4,
+     "end": 22.2,
+     "lens": 35,
+     "cam": [
+      9.2,
+      10.5,
+      1.4
+     ],
+     "aim": [
+      8.3,
+      18,
+      1.3
+     ],
+     "move": "Both in frame. Real speed until the shots at 18.9 s, then hard into slow motion (20% speed) while the camera zooms out: pulls back and up to (9.2, 3, 9) by 25 s without a cut",
+     "action": {
+      "Dylan": "Payoff: draws and fires at 18.9 s, the same frame as Gavin. In slow motion his vest puffs dust, his eyebrows go up, he looks down at himself, then at Gavin",
+      "Gavin": "Payoff: draws and fires at 18.9 s. Same puff of dust, same look down, same look back up. They share one offended stare",
+      "Bullets": "Two bullets pass each other in the middle of the street with ripple trails"
+     },
+     "sfx": "Two gunshots as one, then deep slow-motion rumble, bullet whizz, one long heartbeat"
+    },
+    {
+     "start": 22.2,
+     "end": 25.0,
+     "lens": 35,
+     "cam": [
+      9.2,
+      5.5,
+      6.5
+     ],
+     "aim": [
+      8.3,
+      17,
+      0.4
+     ],
+     "move": "Same move carries on, still zooming out; speed snaps back to real time at 22.2 s",
+     "action": {
+      "Dylan": "Tips over backwards, stiff as a plank, flat on the ground at 22.9 s. Boots bounce once",
+      "Gavin": "Tips over backwards at exactly the same time, same plank fall, dust ring around him",
+      "Horse": "Stands by the post, looks at one body, then the other, and snorts",
+      "Second town sign": "The 2 on the plate drops off and a 0 is painted behind it at 23.6 s"
+     },
+     "sfx": "Double body thud, plate clink, horse snort, last guitar twang, wind back up",
+     "text": "THE END (old western lettering, 23.4 to 24.6 s)"
+    }
+   ],
+   "loop": "From 24.6 s the wind throws a wall of dust over the lens until the frame is all tan. Shot 1 starts inside the same dust, so it plays round without a seam.",
+   "hidden": "The sign says POP. 2, so the town is only those two, and it still isn't big enough. After they drop, it says POP. 0. The undertaker already has two coffins out front.",
+   "blender": "25 s, 750 frames. No blood: hits are dust puffs only. Both falls use one shared animation, offset 0 frames. Render shot 11 from 18.9 s at high frame rate for clean slow motion; no frame blending. Duster needs cloth or bones with wind; hats are parented to heads except Dylan's in shots 7 and 8. Gavin's hips stay locked to the saddle and his feet stay in the stirrups while riding. Dust: ground layer in every shot, thicker in shots 1 and 12.",
+   "music": "Lonely whistle and twangy guitar, made or licensed for this video. Don't use a known western film theme."
   }
  ]
 }

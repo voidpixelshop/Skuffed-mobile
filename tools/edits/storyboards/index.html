@@ -60,10 +60,11 @@ dd{margin:0;color:#d6dcd2}
 .rules ol{margin:6px 0 0;padding-left:20px}.rules li{margin:4px 0}
 @media(max-width:820px){.two,.notes{grid-template-columns:minmax(0,1fr)}.shot{grid-template-columns:minmax(0,1fr)}.shot svg{max-width:260px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.two .plan{max-height:760px}.shot .plan{max-height:300px}
 </style>
 </head>
 <body>
-<header><h1>Skuffed storyboards</h1><p>Seven 15-second Shorts, planned shot by shot so nothing gets lost between the idea and Blender. Times are seconds and frames at 30 fps. The floor plans are top-down: the front wall (camera side) is at the bottom.</p></header>
+<header><h1>Skuffed storyboards</h1><p>Seven 15-second Shorts, planned shot by shot so nothing gets lost between the idea and Blender. Times are seconds and frames at 30 fps. The floor plans are top-down: the front (camera side) is at the bottom.</p></header>
 <nav><div class="scroll" id="nav"></div></nav>
 <main id="main"><p class="muted">Loading storyboards…</p></main>
 <script>
@@ -74,7 +75,7 @@ const NS="http://www.w3.org/2000/svg";
 const sv=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
 const fr=s=>Math.round(s*30)+1;
 function plan(board,shot,big){
-  const [W,D]=board.set.size, pad=0.4, sc=big?60:20;
+  const [W,D]=board.set.size, pad=0.4, sc=big?Math.min(60,600/W):Math.min(20,200/W);
   const svg=sv("svg",{viewBox:`${-pad*sc} ${-pad*sc} ${(W+2*pad)*sc} ${(D+2*pad)*sc}`,class:"plan",role:"img"});
   svg.append(sv("title",{}));svg.firstChild.textContent=(shot?"Camera and blocking for this shot":"Floor plan of "+board.set.name);
   const Y=y=>(D-y)*sc;
@@ -84,7 +85,7 @@ function plan(board,shot,big){
     svg.append(sv("rect",{x:it.x*sc,y:Y(it.y+d),width:w*sc,height:d*sc,fill:"#2d3529",stroke:"#7a8870","stroke-width":1,rx:3}));
     if(big){const t=sv("text",{x:(it.x+w/2)*sc,y:Y(it.y+d/2)+4,"text-anchor":"middle","font-size":12,fill:"#cfd8c8","font-family":"Archivo"});t.textContent=it.item;svg.append(t)}
   });
-  if(big){const t=sv("text",{x:W*sc/2,y:D*sc+pad*sc*0.75,"text-anchor":"middle","font-size":12,fill:"#a2ab9e","font-family":"Archivo"});t.textContent="front wall (camera side)";svg.append(t)}
+  if(big){const t=sv("text",{x:W*sc/2,y:D*sc+pad*sc*0.75,"text-anchor":"middle","font-size":12,fill:"#a2ab9e","font-family":"Archivo"});t.textContent="front (camera side)";svg.append(t)}
   board.cast.forEach(c=>{if(!c.start[0]&&!c.start[1])return;
     svg.append(sv("circle",{cx:c.start[0]*sc,cy:Y(c.start[1]),r:big?9:6,fill:"#ff7a59",stroke:"#111","stroke-width":1.5}));
     if(big){const t=sv("text",{x:c.start[0]*sc-10,y:Y(c.start[1])-14,"font-size":12,fill:"#ffb39f","font-family":"Archivo","font-weight":700});t.textContent=c.name;svg.append(t)}});
@@ -98,9 +99,9 @@ function plan(board,shot,big){
   return svg;
 }
 function board(b,i){
-  const s=el("section","board");s.id=b.id;
+  const s=el("section","board");s.id=b.id;const T=b.shots[b.shots.length-1].end;
   const bh=el("div","bh");bh.append(el("h2","",(i+1)+". "+b.title));
-  const ch=el("div","chips");[["y","Star: "+b.star],["","15 s · 450 frames · 30 fps"],["","Light: "+b.mood+" mood"],["",b.shots.length+" shots"]].forEach(([c,t])=>ch.append(el("span","chip "+c,t)));bh.append(ch);s.append(bh);
+  const ch=el("div","chips");[["y","Star: "+b.star],["",T+" s · "+T*30+" frames · 30 fps"],["","Light: "+b.mood+" mood"],["",b.shots.length+" shots"]].forEach(([c,t])=>ch.append(el("span","chip "+c,t)));bh.append(ch);s.append(bh);
   s.append(el("p","hook","On screen at 0.0 s: "+b.hook));
   const two=el("div","two"),L=el("div"),R=el("div");
   L.append(el("h3","","Set: "+b.set.name+" ("+b.set.size.join(" × ")+" m)"),el("p","muted",b.set.description),plan(b,null,true));
@@ -112,8 +113,8 @@ function board(b,i){
   two.append(L,R);s.append(two);
   s.append(el("h3","","Timeline"));const tl=el("div","tl");
   const payIdx=b.shots.findIndex(x=>/payoff/i.test(JSON.stringify(x.action)));
-  b.shots.forEach((sh,k)=>{const d=el("div",k===payIdx?"pay":"","S"+(k+1));d.style.width=((sh.end-sh.start)/15*100)+"%";d.title=sh.start+"-"+sh.end+" s";tl.append(d)});s.append(tl);
-  const tk=el("div","ticks");[0,3,6,9,12,15].forEach(t=>tk.append(el("span","",t+" s")));s.append(tk);
+  b.shots.forEach((sh,k)=>{const d=el("div",k===payIdx?"pay":"","S"+(k+1));d.style.width=((sh.end-sh.start)/T*100)+"%";d.title=sh.start+"-"+sh.end+" s";tl.append(d)});s.append(tl);
+  const tk=el("div","ticks");[0,1,2,3,4,5].map(n=>+(T*n/5).toFixed(1)).forEach(t=>tk.append(el("span","",t+" s")));s.append(tk);
   s.append(el("h3","","Shot by shot"));const sl=el("div","shots");
   b.shots.forEach((sh,k)=>{const c=el("div","shot"+(k===payIdx?" pay":""));
     const left=el("div");left.append(plan(b,sh,false));c.append(left);
