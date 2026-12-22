@@ -57,7 +57,7 @@ def main():
             print("  ", i, p["status"], "->", v["when"], v["link"])
             ops.append(dict(op="update", path=f"posts/{i}", ifVersion=d["version"],
                             data=dict(status="posted", selected=False, statusNote="", **v)))
-        elif not v and p["status"] != "posted" and p.get("when", "") < now:
+        elif not v and p["status"] not in ("posted", "held") and p.get("when", "") < now:
             print("   PAST DUE, not in the newest 15:", i, p["status"], p.get("when"))
     print("APPROVED, NOT ON THE DESK")
     newest = {}

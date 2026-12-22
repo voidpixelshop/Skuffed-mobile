@@ -73,7 +73,8 @@ after a Short. Needs Blender, or `pip install bpy` (5.3, Python 3.13).
 database as `posts/<id>` (title, description, tags, TikTok caption, time in US Central, AI label,
 platforms, status). The owner edits, ticks and presses Schedule, which sets `status: submitted`.
 Claude checks only when asked, schedules each submitted post through vidIQ, and writes back
-`status: scheduled` (or `failed` with a note) and the video link. `posts/seed.py` drafted the first batch. `posts/seed3.py`
+`status: scheduled` (or `failed` with a note) and the video link. `held` with a note and no time parks a
+video under "Set aside", off the calendar. `posts/seed.py` drafted the first batch. `posts/seed3.py`
 is the latest example.
 
 Before adding drafts or scheduling anything, run

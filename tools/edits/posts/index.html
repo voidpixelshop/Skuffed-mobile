@@ -135,6 +135,7 @@ function field(label,input,count,cp){const f=el("div","f"+(count?" w":"")),l=el(
   f.append(l,input);return f}
 // which part of the page a post belongs in
 function group(p){const late=ms(p.when)<now();
+  if(p.status==="held")return"held";  // set aside: off the calendar, e.g. it is going into a longer video
   if(p.status==="posted"||(p.status==="scheduled"&&late))return"done";
   if(p.status==="failed"||(p.status==="submitted"&&late)||(p.status==="draft"&&late))return"fix";
   return p.status==="draft"?"draft":"sent"}
@@ -191,19 +192,19 @@ function card(id){
     const fl=g.querySelectorAll(".flag");if(group(p)==="fix"&&locked&&fl.length)fl[fl.length-1].after(r);else g.append(r)}
   right.append(top,g);a.append(left,right);return a}
 function doneRow(id){const p=posts[id],a=el("div","done");a.dataset.id=id;const i=el("img");i.src=p.poster;i.alt="";i.loading="lazy";
-  const t=el("div");t.append(el("b","",p.name),el("span","",fmtWhen(p.when)));a.append(i,t);
+  const t=el("div");t.append(el("b","",p.name),el("span","",p.status==="held"?p.statusNote||"Off the calendar":fmtWhen(p.when)));a.append(i,t);
   if(/^https:\/\//.test(p.link)){const l=el("a","","Watch");l.href=p.link;l.target="_blank";l.rel="noopener";l.setAttribute("aria-label","Watch "+p.name+" on YouTube");a.append(l)}
-  else{const b=el("button","cp","Undo");b.setAttribute("aria-label","Move "+p.name+" back to drafts");b.onclick=()=>{save(id,{status:"draft",statusNote:""});flush(id);layout(true)};a.append(b)}
+  else{const b=el("button","cp",p.status==="held"?"Bring back":"Undo");b.setAttribute("aria-label","Move "+p.name+" back to drafts");b.onclick=()=>{save(id,{status:"draft",statusNote:""});flush(id);layout(true)};a.append(b)}
   return a}
-const make=id=>{sigs[id]=stable(posts[id]);return nodes[id]=group(posts[id])==="done"?doneRow(id):card(id)};
+const make=id=>{sigs[id]=stable(posts[id]);return nodes[id]=["done","held"].includes(group(posts[id]))?doneRow(id):card(id)};
 function redraw(id){const old=nodes[id];if(old&&old.isConnected)old.replaceWith(make(id))}
-const GROUPS=[["fix","Needs you",true],["draft","Drafts"],["sent","Going out"],["done","Posted"]];
+const GROUPS=[["fix","Needs you",true],["draft","Drafts"],["sent","Going out"],["held","Set aside"],["done","Posted"]];
 const typing=()=>{const a=document.activeElement;return a&&list.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="checkbox"};
 // rebuild the order; a card is only redrawn if its post changed, and never while you are typing in one
 function layout(force){if(typing()&&!force){dirtyLayout=true;return}dirtyLayout=false;
-  const ids=Object.keys(posts),by={fix:[],draft:[],sent:[],done:[]};ids.forEach(id=>by[group(posts[id])].push(id));
+  const ids=Object.keys(posts),by={fix:[],draft:[],sent:[],held:[],done:[]};ids.forEach(id=>by[group(posts[id])].push(id));
   const t=id=>ms(posts[id].when)||9e15;["fix","draft","sent"].forEach(k=>by[k].sort((a,b)=>t(a)-t(b)));by.done.sort((a,b)=>t(b)-t(a));
-  const kids=[];GROUPS.forEach(([k,label,bad])=>{if(!by[k].length)return;const h=el("h2","g"+(bad?" bad":""),label);h.append(el("small","",by[k].length));kids.push(h);by[k].forEach(id=>kids.push(force||!nodes[id]||sigs[id]!==stable(posts[id])||nodes[id].classList.contains("done")!==(k==="done")?make(id):nodes[id]))});
+  const kids=[];GROUPS.forEach(([k,label,bad])=>{if(!by[k].length)return;const h=el("h2","g"+(bad?" bad":""),label);h.append(el("small","",by[k].length));kids.push(h);by[k].forEach(id=>kids.push(force||!nodes[id]||sigs[id]!==stable(posts[id])||nodes[id].classList.contains("done")!==(k==="done"||k==="held")?make(id):nodes[id]))});
   if(!ids.length)kids.push(el("p","note","Nothing here yet. Approved videos from Skuffed review land here."));
   Object.keys(nodes).forEach(id=>{if(!posts[id])delete nodes[id]});
   if(kids.length!==list.children.length||kids.some((n,i)=>n!==list.children[i]))list.replaceChildren(...kids);
