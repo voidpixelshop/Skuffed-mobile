@@ -61,6 +61,7 @@ dd{margin:0;color:#d6dcd2}
 @media(max-width:820px){.two,.notes{grid-template-columns:minmax(0,1fr)}.shot{grid-template-columns:minmax(0,1fr)}.shot svg{max-width:260px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .two .plan{max-height:760px}.shot .plan{max-height:300px}
+.vl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-bottom:18px}.vl .jp{font-size:1.2em;margin:4px 0}.vl .say{font-weight:700}
 </style>
 </head>
 <body>
@@ -111,6 +112,7 @@ function board(b,i){
   R.append(el("h3","","Cast and wardrobe"));const tb=el("table"),hr=el("tr");["Character","Role","Wardrobe"].forEach(h=>hr.append(el("th","",h)));tb.append(hr);
   b.cast.forEach(c=>{const tr=el("tr");[c.name,c.role,c.wardrobe].forEach(v=>tr.append(el("td","",v)));tb.append(tr)});R.append(tb);
   two.append(L,R);s.append(two);
+  if(b.lines){s.append(el("h3","","Voice lines"));const w=el("div","vl");b.lines.forEach((l,k)=>{const c=el("div","note");c.append(el("b","",(k+1)+". "+l.who),el("div","jp",l.jp),el("div","say","Say: "+l.say),el("div","","Subtitle: "+l.en),el("div","muted",l.how));c.querySelector(".jp").lang="ja";w.append(c)});s.append(w)}
   s.append(el("h3","","Timeline"));const tl=el("div","tl");
   const payIdx=b.shots.findIndex(x=>/payoff/i.test(JSON.stringify(x.action)));
   b.shots.forEach((sh,k)=>{const d=el("div",k===payIdx?"pay":"","S"+(k+1));d.style.width=((sh.end-sh.start)/T*100)+"%";d.title=sh.start+"-"+sh.end+" s";tl.append(d)});s.append(tl);

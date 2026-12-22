@@ -2180,6 +2180,498 @@
    "hidden": "The sign says POP. 2, so the town is only those two, and it still isn't big enough. After they drop, it says POP. 0. The undertaker already has two coffins out front.",
    "blender": "25.8 s, 774 frames. No blood: hits are dust puffs only. Both falls use one shared animation, offset 0 frames. Render shot 11 from 19.7 s at high frame rate for clean slow motion; no frame blending. Duster needs cloth or bones with wind; hats are parented to heads except Dylan's in shots 7 and 8. Gavin's hips stay locked to the saddle and his feet stay in the stirrups while riding. Dust: ground layer in every shot, thicker in shots 1 and 12.",
    "music": "Lonely whistle and twangy guitar, made or licensed for this video. Don't use a known western film theme."
+  },
+  {
+   "id": "janken",
+   "title": "Final Battle: Rock Paper Scissors",
+   "short": "Rock Paper Scissors",
+   "star": "Gavin and Dylan",
+   "mood": "golden",
+   "hook": "ANIME FINAL BATTLE, small line under it: but it's rock paper scissors for the last slice",
+   "set": {
+    "name": "City rooftop at sunset",
+    "size": [
+     20,
+     16,
+     12
+    ],
+    "description": "A flat concrete rooftop high over the city, the classic final-battle spot. Huge open sky, low wall around the edge, chain fence at the back where the rest of the cast watches. Wind blows left to right the whole time. Only the sky changes: sunset, night, then sunrise, because the ties take that long.",
+    "layout": [
+     {
+      "item": "Concrete roof",
+      "x": 0,
+      "y": 0,
+      "w": 20,
+      "d": 16,
+      "note": "Pale cracked tiles; cracks spread from the centre after each clash and stay"
+     },
+     {
+      "item": "Low wall and chain fence",
+      "x": 0,
+      "y": 15.4,
+      "w": 20,
+      "d": 0.4,
+      "note": "1.1 m wall with fence above; the city skyline sits behind it"
+     },
+     {
+      "item": "Folding table",
+      "x": 9.4,
+      "y": 12,
+      "w": 1.2,
+      "d": 0.7,
+      "note": "Holds the pizza box, 0.75 m high"
+     },
+     {
+      "item": "Pizza box, one slice",
+      "x": 9.7,
+      "y": 12.1,
+      "w": 0.6,
+      "d": 0.5,
+      "note": "Open lid. One slice, glowing like a holy relic, steam rising"
+     },
+     {
+      "item": "Water tower",
+      "x": 1.5,
+      "y": 12,
+      "w": 2.6,
+      "d": 2.6,
+      "note": "5 m tall, dark shape against the sun"
+     },
+     {
+      "item": "Stairwell door",
+      "x": 16,
+      "y": 12.5,
+      "w": 3,
+      "d": 2.6,
+      "note": "Door swings in the wind"
+     },
+     {
+      "item": "Air conditioner units",
+      "x": 16.5,
+      "y": 4,
+      "w": 2,
+      "d": 1.4,
+      "note": "Fans spin faster as the auras grow"
+     },
+     {
+      "item": "Clash mark",
+      "x": 9.5,
+      "y": 7.5,
+      "w": 1,
+      "d": 1,
+      "note": "Where the fists meet, (10, 8); the crater starts here"
+     }
+    ],
+    "palette": "Burnt orange and magenta sky (#F0743E, #B8326F), deep blue night (#16224A), peach sunrise (#FFC59A), warm grey concrete (#A89C90). Gavin's aura red-orange (#FF5A2A), Dylan's aura electric blue (#3AA0FF)",
+    "practicals": "Low sun behind the fence as a rim light on everyone. The auras light the faces and the floor."
+   },
+   "cast": [
+    {
+     "name": "Gavin",
+     "role": "Challenger, always on the left",
+     "wardrobe": "His usual hoodie and shorts, long red scarf that whips in the wind",
+     "start": [
+      7.4,
+      8
+     ]
+    },
+    {
+     "name": "Dylan",
+     "role": "Rival, always on the right",
+     "wardrobe": "His usual clothes, long blue scarf",
+     "start": [
+      12.6,
+      8
+     ]
+    },
+    {
+     "name": "Tim",
+     "role": "Terrified spectator",
+     "wardrobe": "Usual clothes; blanket from shot 10",
+     "start": [
+      7.6,
+      13.6
+     ]
+    },
+    {
+     "name": "Tyrell",
+     "role": "Serious spectator, arms crossed",
+     "wardrobe": "Usual clothes; blanket from shot 10",
+     "start": [
+      8.8,
+      13.8
+     ]
+    },
+    {
+     "name": "Rico",
+     "role": "Bored spectator",
+     "wardrobe": "Usual clothes; blanket from shot 10",
+     "start": [
+      11.4,
+      13.8
+     ]
+    },
+    {
+     "name": "Tyrell's dad",
+     "role": "Wise old master, watching the pizza",
+     "wardrobe": "Cardigan, white tank, sweatpants, coffee mug",
+     "start": [
+      12.6,
+      13.6
+     ]
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 2.6,
+     "lens": 100,
+     "cam": [
+      10,
+      5.5,
+      1.6
+     ],
+     "aim": [
+      10,
+      8,
+      1.65
+     ],
+     "move": "Diagonal split screen: Gavin's eyes in the top half, Dylan's in the bottom half, sliding slowly in opposite directions. Shoot each face as its own close-up",
+     "action": {
+      "Gavin": "Eyes only. Brow drops, one bead of sweat, red light flickers in his eyes. Voice over: line 1",
+      "Dylan": "Eyes only. Narrows them slowly, blue flicker"
+     },
+     "sfx": "Wind, one deep taiko hit on frame 1, rising electric hum",
+     "text": "ANIME FINAL BATTLE / but it's rock paper scissors for the last slice (top, off at 2.5 s). Subtitle: The last slice... is MINE! (Japanese: 最後の一切れは…俺のものだ！)"
+    },
+    {
+     "start": 2.6,
+     "end": 4.0,
+     "lens": 65,
+     "cam": [
+      11.1,
+      6.4,
+      1.5
+     ],
+     "aim": [
+      12.6,
+      8,
+      1.65
+     ],
+     "move": "Fast push in, tiny shake at the end",
+     "action": {
+      "Dylan": "Smirks, tilts his head, throws the scarf over his shoulder. Lip sync to line 2"
+     },
+     "sfx": "Sword-draw ring as he smirks, cloth snap",
+     "text": "Subtitle: Don't make me laugh! (Japanese: 笑わせるな！)"
+    },
+    {
+     "start": 4.0,
+     "end": 5.6,
+     "lens": 24,
+     "cam": [
+      10,
+      0.6,
+      0.5
+     ],
+     "aim": [
+      10,
+      9.5,
+      2.0
+     ],
+     "move": "Low, wide, slow push forward. Speed lines from the edges",
+     "action": {
+      "Gavin": "Fists clenched, red aura bursts upward, small tiles float off the roof",
+      "Dylan": "Mirror of Gavin in blue",
+      "Everyone at the fence": "Shield their faces from the wind. Tim grabs Rico's sleeve. Tyrell's dad only looks at the pizza"
+     },
+     "sfx": "Two power-up roars, rumble, guitar starts"
+    },
+    {
+     "start": 5.6,
+     "end": 8.0,
+     "lens": 35,
+     "cam": [
+      10,
+      3.4,
+      0.9
+     ],
+     "aim": [
+      10,
+      8,
+      1.4
+     ],
+     "move": "Tracks sideways with the charge; backgrounds smear into speed lines",
+     "action": {
+      "Gavin": "Sprints right, fist pulled back at the hip, scarf streaming. Shouts line 3 up to 'janken'",
+      "Dylan": "Sprints left, same pose mirrored. Both leave the ground at 7.6 s and hang in the air"
+     },
+     "sfx": "Running steps, shout, all sound sucks out for the last 0.2 s",
+     "text": "Subtitle: Rock, paper, scissors... (Japanese: 最初はグー！じゃんけん…)"
+    },
+    {
+     "start": 8.0,
+     "end": 9.6,
+     "lens": 50,
+     "cam": [
+      10,
+      5.9,
+      1.5
+     ],
+     "aim": [
+      10,
+      8,
+      1.55
+     ],
+     "move": "Close on the hands. Two-frame impact flash on contact, then freeze for 0.5 s",
+     "action": {
+      "Gavin": "Hand slams in as ROCK at 8.1 s",
+      "Dylan": "Hand slams in as SCISSORS. The two fingers bend back from the rock's shockwave"
+     },
+     "sfx": "Huge impact, glass-crack layer, crowd gasp",
+     "text": "SHOOT! (ぽん！) Big block letters by the hands: グー ROCK beside Gavin, チョキ SCISSORS beside Dylan. Corner score: GAVIN 1 - 0 DYLAN"
+    },
+    {
+     "start": 9.6,
+     "end": 11.6,
+     "lens": 35,
+     "cam": [
+      11.4,
+      4.6,
+      0.6
+     ],
+     "aim": [
+      12.8,
+      8,
+      1.2
+     ],
+     "move": "Low angle, camera slides back with him",
+     "action": {
+      "Dylan": "Skids backwards on his heels, drops to one knee, wipes his mouth. Looks up with one eye shut. Lip sync to line 4"
+     },
+     "sfx": "Long shoe skid, dust, heartbeat",
+     "text": "Subtitle: Best of three! (Japanese: 三本勝負だ！)"
+    },
+    {
+     "start": 11.6,
+     "end": 14.2,
+     "lens": 50,
+     "cam": [
+      10,
+      5.7,
+      1.5
+     ],
+     "aim": [
+      10,
+      8,
+      1.55
+     ],
+     "move": "Whip-pan in, clash at 12.6 s with the impact flash, then snap zoom to Gavin's face at 13.2 s",
+     "action": {
+      "Dylan": "Spins once and slams in ROCK",
+      "Gavin": "Throws SCISSORS. Stares at his own two fingers as if they betrayed him. Lip sync to line 5"
+     },
+     "sfx": "Whoosh, impact, one sad piano note on Gavin's face",
+     "text": "Subtitle: Rock, paper, scissors... SHOOT! Then: Impossible...! (Japanese: じゃんけん…ぽん！ / バカな…！) Corner score: 1 - 1"
+    },
+    {
+     "start": 14.2,
+     "end": 17.4,
+     "lens": 40,
+     "cam": [
+      10,
+      4.4,
+      0.8
+     ],
+     "aim": [
+      10,
+      8,
+      1.5
+     ],
+     "move": "Total silence and slow motion. Slow push to the hands, then the shockwave throws the camera back",
+     "action": {
+      "Gavin": "Everything he has left: tears flying, aura doubles, swings his fist. ROCK at 16.2 s",
+      "Dylan": "Exactly the same. Payoff: ROCK at 16.2 s, a perfect tie. Both hold the pose and only their eyes move, down to the hands, then to each other",
+      "Everyone at the fence": "Blown flat against the fence"
+     },
+     "sfx": "Silence, one breath, then the biggest hit in the video. Two beats of nothing. One cricket",
+     "text": "Subtitle: Rock, paper, scissors... SHOOT! Big letters: あいこ TIE"
+    },
+    {
+     "start": 17.4,
+     "end": 21.6,
+     "lens": 50,
+     "cam": [
+      10,
+      5.6,
+      1.5
+     ],
+     "aim": [
+      10,
+      8,
+      1.55
+     ],
+     "move": "Same framing for every clash, a hard cut on each drum hit, getting faster: 17.6, 18.5, 19.3, 20.0, 20.6, 21.1 s",
+     "action": {
+      "Gavin": "Paper, scissors, rock, paper, rock, scissors. Hair messier every time",
+      "Dylan": "The exact same hand every time. Sweat, one sleeve torn, scarf half off",
+      "Sky": "Sunset, dusk, night, stars wheeling, first light, sunrise: one step per clash"
+     },
+     "sfx": "Drum and guitar hit on each clash, shouts overlapping",
+     "text": "Subtitle: Tie! Again! (Japanese: あいこでしょ！) Counter punches up with each hit: TIE x2, x9, x37, x112, x480, x999"
+    },
+    {
+     "start": 21.6,
+     "end": 23.4,
+     "lens": 50,
+     "cam": [
+      10,
+      10.6,
+      1.3
+     ],
+     "aim": [
+      10.2,
+      13.8,
+      1.2
+     ],
+     "move": "Locked, calm. Music drops to a tiny muffled version",
+     "action": {
+      "Tim": "Wrapped in a blanket, asleep standing up",
+      "Tyrell": "Sitting on the floor in a blanket, still arms crossed, eyes closing",
+      "Rico": "Dead stare at the fight. Lip sync to line 7",
+      "Tyrell's dad": "Isn't there. His empty spot is easy to miss"
+     },
+     "sfx": "Morning birds, faint clashes far away",
+     "text": "Subtitle: They're STILL going...? (Japanese: まだやってるのか…)"
+    },
+    {
+     "start": 23.4,
+     "end": 26.4,
+     "lens": 35,
+     "cam": [
+      10,
+      4.6,
+      1.1
+     ],
+     "aim": [
+      10,
+      8,
+      1.3
+     ],
+     "move": "Locked, slight sway like the camera is tired too",
+     "action": {
+      "Gavin": "Knees shaking, hunched, tongue out. Lifts his arm with his other hand. Limp ROCK",
+      "Dylan": "Eyes half shut, swaying. Limp ROCK. The fists meet with a soft tap. One small spark, then nothing"
+     },
+     "sfx": "Wheezing, wet little tap, sad aura fizzle",
+     "text": "Subtitle: tie... again... (Japanese: あいこで…しょ…) Counter: TIE x1000"
+    },
+    {
+     "start": 26.4,
+     "end": 28.8,
+     "lens": 28,
+     "cam": [
+      10,
+      3.2,
+      0.5
+     ],
+     "aim": [
+      10,
+      8,
+      0.7
+     ],
+     "move": "Low and locked",
+     "action": {
+      "Gavin": "Tips forward. His forehead meets Dylan's, they prop each other up for one second, then slide off and drop face down side by side. Hand still in ROCK",
+      "Dylan": "Same, landing at the same moment at 28.2 s. Hand still in ROCK. One leg twitches"
+     },
+     "sfx": "Forehead bonk, long squeaky slide, double thud, dust"
+    },
+    {
+     "start": 28.8,
+     "end": 31.4,
+     "lens": 35,
+     "cam": [
+      10,
+      4.4,
+      0.5
+     ],
+     "aim": [
+      10,
+      9.5,
+      1.0
+     ],
+     "move": "Slow tilt up from the two bodies to the table behind them",
+     "action": {
+      "Tyrell's dad": "Stands over them against the sunrise with his cardigan blowing. He is eating the last slice. Chews, nods once, lip sync to line 8",
+      "Gavin and Dylan": "Flat on the floor, breathing. At 30.6 s both hands slowly twitch into SCISSORS. Still a tie"
+     },
+     "sfx": "Loud crunch, epic last chord, eagle cry",
+     "text": "Subtitle: It's a draw. (Japanese: 引き分けだな。) Then つづく TO BE CONTINUED, bottom right, 30.4 to 31.2 s"
+    }
+   ],
+   "lines": [
+    {
+     "who": "Gavin",
+     "jp": "最後の一切れは…俺のものだ！",
+     "say": "SIGH-go no hee-toh-KEE-reh wah... oh-REH no moh-no DAH!",
+     "en": "The last slice... is MINE!",
+     "how": "Low growl, then explode on the last word"
+    },
+    {
+     "who": "Dylan",
+     "jp": "笑わせるな！",
+     "say": "wah-rah-wah-seh-roo NAH!",
+     "en": "Don't make me laugh!",
+     "how": "Cocky, spit it out"
+    },
+    {
+     "who": "Gavin and Dylan",
+     "jp": "最初はグー！じゃんけん…ぽん！",
+     "say": "SIGH-show wah GOO! JAHN-ken... PON!",
+     "en": "Rock, paper, scissors... SHOOT!",
+     "how": "Battle cry, as loud as you can. Record it once as each of them"
+    },
+    {
+     "who": "Dylan",
+     "jp": "三本勝負だ！",
+     "say": "SAHN-bohn SHOW-boo DAH!",
+     "en": "Best of three!",
+     "how": "Wounded but refusing to lose"
+    },
+    {
+     "who": "Gavin",
+     "jp": "バカな…！",
+     "say": "BAH-kah NAH...!",
+     "en": "Impossible...!",
+     "how": "Shocked whisper that cracks"
+    },
+    {
+     "who": "Gavin and Dylan",
+     "jp": "あいこでしょ！",
+     "say": "EYE-koh deh SHOW!",
+     "en": "Tie! Again!",
+     "how": "Do it 5 times, each one more tired. The last is barely a wheeze"
+    },
+    {
+     "who": "Rico",
+     "jp": "まだやってるのか…",
+     "say": "MAH-dah yaht-teh-roo no KAH...",
+     "en": "They're STILL going...?",
+     "how": "Bored, half asleep"
+    },
+    {
+     "who": "Tyrell's dad",
+     "jp": "引き分けだな。",
+     "say": "hee-kee-WAH-keh dah nah.",
+     "en": "It's a draw.",
+     "how": "Calm, deep, mouth full of pizza"
+    }
+   ],
+   "loop": "The last chord is the same taiko hit that opens shot 1, and the sunrise flares to white on 31.3 s, so it snaps straight back to the eyes.",
+   "hidden": "Tyrell's dad edges closer to the pizza every time the fence is on screen, and he's missing in shot 10. In the last shot their hands tie one more time while they're out cold.",
+   "blender": "31.4 s, 942 frames. Characters keep the normal Skuffed look and render in 3D; the anime feel comes from posing and the edit. Hold strong poses, move fast between them, and animate the clash shots on twos. Edit effects: speed lines, impact flashes, split screen, big lettering, aura glow, camera shake, freeze frames. Keep impact flashes to 2 frames and never more than 3 in one second (photosensitive viewers). Hands must read clearly as rock, paper or scissors in silhouette: check every clash frame. Build one clash rig and reuse it for shots 5, 7, 8 and 9 with new hand poses. Fonts: Dela Gothic One for the big Japanese letters, Noto Sans JP for small text (both free licence). Subtitles: English, bottom, yellow with black outline, one line at a time.",
+   "music": "Fast Japanese-style rock guitar with taiko drums, made or licensed for this video. No real anime songs, names, logos or signature moves."
   }
  ]
 }
