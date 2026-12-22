@@ -2087,7 +2087,7 @@
     },
     {
      "start": 13.6,
-     "end": 16.8,
+     "end": 17.6,
      "lens": 50,
      "cam": [
       8.7,
@@ -2101,14 +2101,15 @@
      ],
      "move": "Slow push in to a close-up",
      "action": {
-      "Dylan": "Squints, chews on nothing, then says it slow in a thick southern accent. Lip sync to the recorded take. Tiny nod on the word 'us'"
+      "Dylan": "Squints, then says it slow in a thick southern accent. Voice is the recorded take vo/dylan_line_v1.wav, starting at 13.6 s. Words (seconds into the take): This 0.1, town 0.5, ain't 1.1, big 1.5, enough 1.7, for 2.0, the 2.4, two 2.7, of 2.9, us 3.3 to 3.7. Copy the performance in vo/dylan_line_v1_face.mp4: head still, brow low, stare never leaves Gavin, mouth hangs a beat after 'us'"
      },
      "sfx": "Dialogue, wind low underneath, nothing else",
-     "text": "Caption: This town isn't big enough for the 2 of us."
+     "text": "Caption: This town ain't big enough for the 2 of us.",
+     "vo": "vo/dylan_line_v1.mp3"
     },
     {
-     "start": 16.8,
-     "end": 18.4,
+     "start": 17.6,
+     "end": 19.2,
      "lens": 40,
      "cam": [
       8.9,
@@ -2124,13 +2125,13 @@
      "action": {
       "Dylan": "Fingers wiggle over the holster",
       "Gavin": "8 m away, feet wide, brushes his coat back off his gun",
-      "Tumbleweed": "Rolls between them, left to right, gone by 18.1 s"
+      "Tumbleweed": "Rolls between them, left to right, gone by 18.9 s"
      },
      "sfx": "Whistle and guitar build, tumbleweed scratch, then total silence for the last 0.3 s"
     },
     {
-     "start": 18.4,
-     "end": 22.2,
+     "start": 19.2,
+     "end": 23.0,
      "lens": 35,
      "cam": [
       9.2,
@@ -2142,17 +2143,17 @@
       18,
       1.3
      ],
-     "move": "Both in frame. Real speed until the shots at 18.9 s, then hard into slow motion (20% speed) while the camera zooms out: pulls back and up to (9.2, 3, 9) by 25 s without a cut",
+     "move": "Both in frame. Real speed until the shots at 19.7 s, then hard into slow motion (20% speed) while the camera zooms out: pulls back and up to (9.2, 3, 9) by 25.8 s without a cut",
      "action": {
-      "Dylan": "Payoff: draws and fires at 18.9 s, the same frame as Gavin. In slow motion his vest puffs dust, his eyebrows go up, he looks down at himself, then at Gavin",
-      "Gavin": "Payoff: draws and fires at 18.9 s. Same puff of dust, same look down, same look back up. They share one offended stare",
+      "Dylan": "Payoff: draws and fires at 19.7 s, the same frame as Gavin. In slow motion his vest puffs dust, his eyebrows go up, he looks down at himself, then at Gavin",
+      "Gavin": "Payoff: draws and fires at 19.7 s. Same puff of dust, same look down, same look back up. They share one offended stare",
       "Bullets": "Two bullets pass each other in the middle of the street with ripple trails"
      },
      "sfx": "Two gunshots as one, then deep slow-motion rumble, bullet whizz, one long heartbeat"
     },
     {
-     "start": 22.2,
-     "end": 25.0,
+     "start": 23.0,
+     "end": 25.8,
      "lens": 35,
      "cam": [
       9.2,
@@ -2164,20 +2165,20 @@
       17,
       0.4
      ],
-     "move": "Same move carries on, still zooming out; speed snaps back to real time at 22.2 s",
+     "move": "Same move carries on, still zooming out; speed snaps back to real time at 23.0 s",
      "action": {
-      "Dylan": "Tips over backwards, stiff as a plank, flat on the ground at 22.9 s. Boots bounce once",
+      "Dylan": "Tips over backwards, stiff as a plank, flat on the ground at 23.7 s. Boots bounce once",
       "Gavin": "Tips over backwards at exactly the same time, same plank fall, dust ring around him",
       "Horse": "Stands by the post, looks at one body, then the other, and snorts",
-      "Second town sign": "The 2 on the plate drops off and a 0 is painted behind it at 23.6 s"
+      "Second town sign": "The 2 on the plate drops off and a 0 is painted behind it at 24.4 s"
      },
      "sfx": "Double body thud, plate clink, horse snort, last guitar twang, wind back up",
-     "text": "THE END (old western lettering, 23.4 to 24.6 s)"
+     "text": "THE END (old western lettering, 24.2 to 25.4 s)"
     }
    ],
-   "loop": "From 24.6 s the wind throws a wall of dust over the lens until the frame is all tan. Shot 1 starts inside the same dust, so it plays round without a seam.",
+   "loop": "From 25.4 s the wind throws a wall of dust over the lens until the frame is all tan. Shot 1 starts inside the same dust, so it plays round without a seam.",
    "hidden": "The sign says POP. 2, so the town is only those two, and it still isn't big enough. After they drop, it says POP. 0. The undertaker already has two coffins out front.",
-   "blender": "25 s, 750 frames. No blood: hits are dust puffs only. Both falls use one shared animation, offset 0 frames. Render shot 11 from 18.9 s at high frame rate for clean slow motion; no frame blending. Duster needs cloth or bones with wind; hats are parented to heads except Dylan's in shots 7 and 8. Gavin's hips stay locked to the saddle and his feet stay in the stirrups while riding. Dust: ground layer in every shot, thicker in shots 1 and 12.",
+   "blender": "25.8 s, 774 frames. No blood: hits are dust puffs only. Both falls use one shared animation, offset 0 frames. Render shot 11 from 19.7 s at high frame rate for clean slow motion; no frame blending. Duster needs cloth or bones with wind; hats are parented to heads except Dylan's in shots 7 and 8. Gavin's hips stay locked to the saddle and his feet stay in the stirrups while riding. Dust: ground layer in every shot, thicker in shots 1 and 12.",
    "music": "Lonely whistle and twangy guitar, made or licensed for this video. Don't use a known western film theme."
   }
  ]

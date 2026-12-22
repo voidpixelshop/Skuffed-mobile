@@ -123,6 +123,7 @@ function board(b,i){
     const dl=el("dl");for(const who in sh.action){dl.append(el("dt","",who),el("dd","",sh.action[who]))}r.append(dl);
     if(sh.text){const t=el("div","tx");t.append(el("b","","Text: "),document.createTextNode(sh.text));r.append(t)}
     if(sh.sfx){const t=el("div","tx s");t.append(el("b","","Sound: "),document.createTextNode(sh.sfx));r.append(t)}
+    if(sh.vo){const t=el("audio");t.controls=true;t.preload="none";t.src=sh.vo;t.style.cssText="width:100%;margin-top:10px";t.setAttribute("aria-label","Recorded line for shot "+(k+1));r.append(t)}
     c.append(r);sl.append(c)});
   s.append(sl);
   const n=el("div","notes");[["Loop",b.loop],["Hidden detail (rewatch bait)",b.hidden],["Blender notes",b.blender],["Music",b.music]].forEach(([k,v])=>{const d=el("div","note");d.append(el("b","",k),document.createTextNode(v));n.append(d)});s.append(n);
