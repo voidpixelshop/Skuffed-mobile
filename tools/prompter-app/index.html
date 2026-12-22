@@ -103,6 +103,7 @@ const $=s=>document.querySelector(s), K="skuffed-prompter-v1";
 const PRESETS=__PRESETS__;
 let st={preset:0,custom:"",mode:"cue",size:40,speed:1,takes:3,countdown:true,mirrorText:false,facing:"user"};
 try{Object.assign(st,JSON.parse(localStorage.getItem(K)||"{}"))}catch(e){}
+if(!(st.preset===-1||PRESETS[st.preset]))st.preset=0;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
 let cues=[],i=0,take=1,timer=null,t0=0,dur=0,stream=null,rec=null,chunks=[],recStart=0,tick=null,blob=null,scrollY=0,raf=0;
 // parse "[direction]\nline" text into cues
@@ -113,57 +114,65 @@ function load(){cues=st.preset<0?parse(st.custom):PRESETS[st.preset].cues;i=0;ta
 function cueTime(){const c=cues[i];return c?((c.secs*1.6)+1.2)*st.speed:3}
 function show(){const c=cues[i];clearTimeout(timer);
   $("#line").style.fontSize=st.size+"px";$("#line").classList.toggle("mirror",st.mirrorText);
-  if(!c){$("#who").textContent="";$("#line").textContent=cues.length?"That's a wrap 🎬":"Pick a script";$("#take").textContent="";$("#bar i").style.width="0";return}
+  if(!c){$("#who").textContent="";$("#line").textContent=cues.length?(rec?"That's a wrap 🎬 Tap the red button to stop":"That's a wrap 🎬"):"Pick a script";$("#take").textContent="";$("#bar i").style.width="0";return}
   $("#who").textContent=c.who||"";$("#line").textContent=c.line;
   $("#take").textContent="Line "+(i+1)+"/"+cues.length+(st.takes>1?" · take "+take+" of "+st.takes:"");
   const b=$("#bar i");b.style.transition="none";b.style.width="0";
   if(rec&&st.mode==="cue"){dur=cueTime();requestAnimationFrame(()=>{b.style.transition="width "+dur+"s linear";b.style.width="100%"});timer=setTimeout(advance,dur*1000)}}
-function advance(){if(take<st.takes){take++}else{take=1;i++}show()}
+function advance(){if(i>=cues.length)return;if(take<st.takes){take++}else{take=1;i++}show()}
 function back(){if(take>1)take--;else if(i>0){i--;take=1}show()}
 function buildScroll(){$("#scrollText").textContent=cues.map(c=>(c.who?"["+c.who+"]\n":"")+Array(st.takes).fill(c.line).join("\n…\n")).join("\n\n\n");
   $("#scrollText").style.fontSize=st.size+"px";$("#scrollText").style.transform="translateY(0)";scrollY=0}
-function scrollLoop(ts){if(!rec||st.mode!=="scroll")return;scrollY+=st.size*0.045*st.speed;$("#scrollText").style.transform="translateY("+(-scrollY)+"px)";raf=requestAnimationFrame(scrollLoop)}
+let last=0;
+function scrollLoop(ts){if(!rec||st.mode!=="scroll")return;const dt=last?Math.min(0.1,(ts-last)/1000):0;last=ts;scrollY+=st.size*2.7*st.speed*dt;$("#scrollText").style.transform="translateY("+(-scrollY)+"px)";raf=requestAnimationFrame(scrollLoop)}
 function applyMode(){$("#prompt").style.display=st.mode==="cue"?"flex":"none";$("#scroll").style.display=st.mode==="scroll"?"block":"none";
   document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===st.mode));
   $("#modeHint").textContent=st.mode==="cue"?"One line at a time under the lens, timed, then the next. Tap the right of the screen for next, left for back.":"The whole script scrolls up under the lens while you record."}
+const live=()=>!!stream&&stream.getVideoTracks().some(t=>t.readyState==="live");
+// keep the screen on while recording; phones turn the camera off when you leave the app, so save the take and reopen it
+let lock=null;async function awake(on){try{if(on)lock=await navigator.wakeLock.request("screen");else if(lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(rec)stopRec()}else if(!live()&&stream)startCam()});
 async function startCam(){try{stream&&stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing,width:{ideal:1080},height:{ideal:1920},frameRate:{ideal:30}},audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false,channelCount:1}});
-  $("#cam").srcObject=stream;$("#cam").classList.toggle("mirror",st.facing==="user")}
+  $("#err").style.display="none";$("#cam").srcObject=stream;$("#cam").classList.toggle("mirror",st.facing==="user")}
   catch(e){$("#errMsg").textContent=(e&&e.name==="NotAllowedError")?"Allow camera and microphone for this site in your browser settings, then try again.":"This browser couldn't open the camera ("+(e&&e.name||"error")+"). Open the link in Safari on iPhone or Chrome on Android.";$("#err").style.display="flex"}}
 function mime(){const c=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];return c.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||""}
 async function countdown(){if(!st.countdown)return;const cd=$("#cd");cd.style.display="flex";for(const n of ["3","2","1"]){cd.textContent=n;await new Promise(r=>setTimeout(r,700))}cd.style.display="none"}
-async function startRec(){if(!stream)return;await countdown();chunks=[];const m=mime();
+let arming=false;
+async function startRec(){if(rec||arming)return;arming=true;try{if(!live())await startCam();if(!live())return;await countdown();if(!live()){await startCam();if(!live())return}begin()}finally{arming=false}}
+function begin(){chunks=[];i=0;take=1;show();awake(true);const m=mime();
   try{rec=new MediaRecorder(stream,m?{mimeType:m,videoBitsPerSecond:8e6,audioBitsPerSecond:192e3}:{})}catch(e){rec=new MediaRecorder(stream)}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{blob=new Blob(chunks,{type:rec.mimeType||m||"video/mp4"});$("#play").src=URL.createObjectURL(blob);$("#review").classList.add("on");rec=null;show()};
+  rec.onstop=()=>{idle();blob=new Blob(chunks,{type:rec.mimeType||m||"video/mp4"});if($("#play").src)URL.revokeObjectURL($("#play").src);$("#play").src=URL.createObjectURL(blob);kept=false;$("#discard").textContent="Discard";$("#saveHint").textContent="Save it to your Photos or Files, then send it over.";$("#review").classList.add("on");rec=null;awake(false);show()};rec.onerror=()=>stopRec();
   rec.start(1000);recStart=Date.now();$("#shoot").classList.add("on");$("#shoot").setAttribute("aria-label","Stop recording");$("#rec").style.display="flex";
   tick=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);$("#time").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},500);
-  if(st.mode==="cue")show();else{scrollY=0;raf=requestAnimationFrame(scrollLoop)}}
-function stopRec(){if(!rec)return;clearInterval(tick);clearTimeout(timer);cancelAnimationFrame(raf);rec.stop();$("#shoot").classList.remove("on");$("#shoot").setAttribute("aria-label","Start recording");$("#rec").style.display="none"}
+  if(st.mode==="cue")show();else{scrollY=0;last=0;raf=requestAnimationFrame(scrollLoop)}}
+function idle(){clearInterval(tick);clearTimeout(timer);cancelAnimationFrame(raf);$("#shoot").classList.remove("on");$("#shoot").setAttribute("aria-label","Start recording");$("#rec").style.display="none";$("#time").textContent="0:00"}
+function stopRec(){if(!rec||rec.state==="inactive")return;idle();rec.stop()}
 $("#shoot").onclick=()=>rec?stopRec():startRec();
 $("#nextBtn").onclick=$("#tapR").onclick=()=>{advance()};$("#prevBtn").onclick=$("#tapL").onclick=()=>{back()};
+let kept=false;const keep=t=>{kept=true;$("#saveHint").textContent=t;$("#discard").textContent="Next take"};
 $("#save").onclick=async()=>{if(!blob)return;const ext=blob.type.includes("mp4")?"mp4":"webm";
   const name="take-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+"."+ext;const f=new File([blob],name,{type:blob.type});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});$("#saveHint").textContent="Saved or shared ✓";return}}catch(e){if(e&&e.name==="AbortError")return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();$("#saveHint").textContent="Downloaded ✓ (check Files / Downloads)"};
-$("#discard").onclick=()=>{$("#review").classList.remove("on");blob=null;i=0;take=1;show()};
-$("#review").onclick=e=>{if(e.target.id==="review")$("#review").classList.remove("on")};
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});keep("Saved or shared ✓");return}}catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();keep("Downloaded ✓ (check Files / Downloads)")};
+$("#discard").onclick=()=>{if(!kept&&$("#discard").textContent!=="Tap again to delete"){$("#discard").textContent="Tap again to delete";return}$("#review").classList.remove("on");blob=null;i=0;take=1;show()};
 // script sheet
 const ps=$("#preset");PRESETS.forEach((p,k)=>{const o=document.createElement("option");o.value=k;o.textContent=p.name;ps.append(o)});
 const oc=document.createElement("option");oc.value=-1;oc.textContent="My own text";ps.append(oc);
-$("#scriptBtn").onclick=()=>{ps.value=st.preset;$("#custom").value=st.custom;$("#scriptSheet").classList.add("on")};
+$("#scriptBtn").onclick=()=>{if(rec||arming)return;ps.value=st.preset;$("#custom").value=st.custom;$("#scriptSheet").classList.add("on")};
 ps.onchange=()=>{st.preset=+ps.value;save();load()};
 $("#useCustom").onclick=()=>{st.custom=$("#custom").value;st.preset=-1;ps.value=-1;save();load();$("#scriptSheet").classList.remove("on")};
 $("#closeScript").onclick=()=>$("#scriptSheet").classList.remove("on");
 // settings
-$("#setBtn").onclick=()=>$("#setSheet").classList.add("on");$("#closeSet").onclick=()=>$("#setSheet").classList.remove("on");
-document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;save();applyMode()});
+$("#setBtn").onclick=()=>{if(!rec&&!arming)$("#setSheet").classList.add("on")};$("#closeSet").onclick=()=>$("#setSheet").classList.remove("on");
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{if(rec)return;st.mode=b.dataset.m;save();applyMode()});
 document.querySelectorAll("#takesSeg button").forEach(b=>{b.classList.toggle("on",+b.dataset.t===st.takes);b.onclick=()=>{st.takes=+b.dataset.t;document.querySelectorAll("#takesSeg button").forEach(x=>x.classList.toggle("on",x===b));save();take=1;show();buildScroll()}});
 $("#size").value=st.size;$("#size").oninput=e=>{st.size=+e.target.value;save();show();buildScroll()};
 $("#speed").value=st.speed;$("#speed").oninput=e=>{st.speed=+e.target.value;save()};
 $("#cdBtn").classList.toggle("on",st.countdown);$("#cdBtn").onclick=()=>{st.countdown=!st.countdown;$("#cdBtn").classList.toggle("on",st.countdown);save()};
 $("#mirBtn").classList.toggle("on",st.mirrorText);$("#mirBtn").onclick=()=>{st.mirrorText=!st.mirrorText;$("#mirBtn").classList.toggle("on",st.mirrorText);save();show()};
-$("#flipBtn").onclick=()=>{if(rec)return;st.facing=st.facing==="user"?"environment":"user";save();startCam()};
+$("#flipBtn").onclick=()=>{if(rec||arming)return;st.facing=st.facing==="user"?"environment":"user";save();startCam()};
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s&&s.id!=="review")s.classList.remove("on")}));
 if(!navigator.mediaDevices||!window.MediaRecorder){$("#errMsg").textContent="This browser can't record video. Open the link in Safari (iPhone) or Chrome (Android).";$("#err").style.display="flex"}
 else{load();applyMode();startCam()}

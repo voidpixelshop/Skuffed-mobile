@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skuffed review</title>
-<meta name="claude:search" content="A swipe deck for reviewing finished short videos one at a time. Swipe right to approve a video for posting, left to drop it, or up to send it back for a remake with a note. Dark full-screen cards with a yellow accent, like a dating app for video edits; also called a review queue or approval deck.">
+<meta name="claude:search" content="A swipe deck for reviewing finished short videos one at a time. Tap a card to watch the video full screen with sound, then decide: swipe right to approve it for posting, left to drop it, or up to send it back for a remake with a note. Dark full-screen cards with a yellow accent, like a dating app for video edits; also called a review queue or approval deck.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -60,11 +60,32 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid #3a413
 .row button{min-height:46px;padding:0 20px;border-radius:999px;border:0;font:700 15px Archivo,sans-serif;cursor:pointer}
 .go{background:var(--y);color:#111}.cancel{background:none;color:var(--dim);box-shadow:inset 0 0 0 1.5px #3a4136}
 #warn{display:none;background:#ff5a4e22;color:#ffb3ac;font-size:13.5px;padding:8px 16px}
+#watch{position:fixed;inset:0;z-index:9;background:#000;display:none}
+#watch.on{display:block}
+#watch video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#wx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;width:48px;height:48px;border-radius:50%;border:0;background:#000a;color:#fff;font:800 22px/1 Archivo,sans-serif;cursor:pointer;z-index:2}
+#wbar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#fff3}#wbar i{display:block;height:100%;width:0;background:var(--y)}
+#wend{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000c;padding:20px;z-index:3}
+#wend.on{display:flex}
+#wend h3{margin:0 0 6px;font:400 38px/1 Bangers,Impact,sans-serif;color:var(--y);text-align:center}
+#wend button{width:min(80vw,320px);min-height:58px;border-radius:999px;border:0;font:800 18px Archivo,sans-serif;cursor:pointer}
+#wend button:focus-visible,#wx:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#wOk{background:var(--ok);color:#06140e}#wRe{background:var(--y);color:#111}#wNo{background:var(--no);color:#fff}#wAgain{background:#2b3029;color:var(--ink)}
+.tap span{font-size:16px;padding:10px 16px}
+.skip{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--y);color:#111;font:700 15px Archivo,sans-serif;cursor:pointer}
+h1{flex:1}#counts{flex:1 0 100%;order:3;margin-top:-6px}
+#bHist,#histX{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#2b3029;color:var(--ink);font:600 14px Archivo,sans-serif;cursor:pointer}
+#bHist:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hbox{width:min(100%,560px);max-height:86vh;overflow:auto;background:#1d211c;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.htop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.htop h3{margin:0}
+.hrow{padding:12px 0;border-top:1px solid #2f352d}.hrow b{display:block;line-height:1.25}.hrow p{margin:3px 0 0;font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+.hb{display:flex;gap:8px;margin-top:8px}.hb button{flex:1;min-height:42px;border-radius:999px;border:0;background:#2b3029;color:var(--dim);font:600 14px Archivo,sans-serif;cursor:pointer}
+.hb .on.approve{background:var(--ok);color:#06140e}.hb .on.remake{background:var(--y);color:#111}.hb .on.reject{background:var(--no);color:#1c0503}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 </head>
 <body>
-<header><h1>Skuffed review</h1><div id="counts">Loading…</div></header>
+<header><h1>Skuffed review</h1><div id="counts">Loading…</div><button id="bHist">Past calls</button></header>
 <div id="warn"></div>
 <main id="stage"><div id="empty" hidden><h2>All caught up</h2><p>Nothing new to review. New edits land here as soon as they're made.</p></div></main>
 <div id="acts">
@@ -73,7 +94,14 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid #3a413
   <div><button id="bRe" aria-label="Send for remake" title="Remake (↑)">↻</button><small>Remake</small></div>
   <div><button id="bOk" aria-label="Good to go" title="Good to go (→)">✓</button><small>Post it</small></div>
 </div>
+<div id="watch" role="dialog" aria-modal="true" aria-label="Watch the video">
+  <video id="wv" playsinline preload="auto"></video>
+  <div id="wbar"><i></i></div>
+  <button id="wx" aria-label="Close the player">✕</button>
+  <div id="wend"><h3>Your call</h3><button id="wOk">✓ Post it</button><button id="wRe">↻ Remake</button><button id="wNo">✕ Drop</button><button id="wAgain">▶ Watch again</button></div>
+</div>
 <div class="sheet det" id="det" role="dialog" aria-modal="true" aria-labelledby="detH"><form id="detF"><h3 id="detH">Post plan</h3><dl id="detL"></dl><div class="row"><button class="go">Close</button></div></form></div>
+<div class="sheet" id="hist" role="dialog" aria-modal="true" aria-labelledby="histH"><div class="hbox"><div class="htop"><h3 id="histH">Past calls</h3><button id="histX">Close</button></div><div id="histL"></div></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shH">
   <form id="shF">
     <h3 id="shH">What should change?</h3>
@@ -90,7 +118,10 @@ let queue=[], verdicts={}, db=null, coll=null, history=[], cards=[], local=false
 const KEY="skuffed-review-local";
 const fmt=s=>s>=60?Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0"):Math.round(s)+"s";
 
-function pending(){return queue.filter(q=>!verdicts[q.id])}
+// a video is waiting if it has no verdict, or if a newer cut (higher "rev" in queue.json) replaced the one you judged
+const decided=q=>verdicts[q.id]&&(verdicts[q.id].rev||0)>=(q.rev||0);
+const skipped=new Set();
+function pending(){const w=queue.filter(q=>!decided(q));return w.filter(q=>!skipped.has(q.id)).concat(w.filter(q=>skipped.has(q.id)))}
 function renderCounts(){
   const v=Object.values(verdicts), n=x=>v.filter(d=>d.verdict===x).length;
   counts.innerHTML="";
@@ -101,10 +132,11 @@ function makeCard(q){
   const c=document.createElement("article");c.className="card"+(q.wide?" wide":"");c.dataset.id=q.id;
   const box=document.createElement("div");box.className="vid";
   const v=document.createElement("video");v.src="v/"+q.id+".mp4";v.poster="v/"+q.id+".jpg";v.playsInline=true;v.loop=true;v.preload="metadata";v.muted=true;
-  const tap=document.createElement("div");tap.className="tap";const ts=document.createElement("span");ts.textContent="Tap for sound";tap.append(ts);
+  const tap=document.createElement("div");tap.className="tap";const ts=document.createElement("span");ts.textContent="▶ Tap to watch full screen";tap.append(ts);
   const bar=document.createElement("div");bar.className="bar";const bi=document.createElement("i");bar.append(bi);
   v.addEventListener("timeupdate",()=>{bi.style.width=(v.currentTime/(v.duration||1)*100)+"%"});
   const st=[["ok","POST IT"],["no","NOPE"],["re","REMAKE"]].map(([k,t])=>{const s=document.createElement("div");s.className="stamp "+k;s.textContent=t;return s});
+  v.addEventListener("error",()=>{if(!c.isConnected)return;ts.textContent="This video won't play here";tap.hidden=false;const k=document.createElement("button");k.className="skip";k.textContent="Skip for now";k.addEventListener("pointerdown",e=>e.stopPropagation());k.onclick=e=>{e.stopPropagation();skipped.add(q.id);render()};if(!box.querySelector(".skip"))box.append(k)});
   box.append(v,tap,bar,...st);
   const info=document.createElement("div");info.className="info";
   const h=document.createElement("h2");h.textContent=q.name;
@@ -137,24 +169,24 @@ function bind(c){
     c.style.transform=`translate(${dx}px,${Math.min(dy,40)}px) rotate(${dx/18}deg)`;
     const [ok,no,re]=c._st;ok.style.opacity=Math.max(0,dx/120);no.style.opacity=Math.max(0,-dx/120);re.style.opacity=Math.max(0,(-dy-Math.abs(dx))/120)});
   const end=()=>{if(!down)return;down=false;c.classList.remove("drag");
-    if(!moved){const v=c._v;if(v.muted){v.muted=false;c._tap.hidden=true;v.play().catch(()=>{})}else if(v.paused)v.play().catch(()=>{});else v.pause();c.style.transform="";return}
+    if(!moved){c.style.transform="";openWatch(c);return}
     if(dx>110)decide("approve");else if(dx<-110)decide("reject");else if(dy<-110)openSheet();
     else{c.style.transform="";c._st.forEach(s=>s.style.opacity=0)}};
   c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);
 }
 function fly(c,v){c.style.transform=v==="approve"?"translate(120vw,0) rotate(24deg)":v==="reject"?"translate(-120vw,0) rotate(-24deg)":"translate(0,-120vh)";c.style.opacity=0}
 async function decide(v,note=""){
-  const c=cards[0];if(!c)return;const q=c._q;
-  const d={verdict:v,note,at:new Date().toISOString(),title:q.title,name:q.name};
+  const c=cards[0];if(!c||c._gone)return;c._gone=true;const q=c._q;
+  const d={verdict:v,note,at:new Date().toISOString(),title:q.title,name:q.name};if(q.rev)d.rev=q.rev;
   fly(c,v);c._v.pause();
-  verdicts[q.id]=d;history.push(q.id);
+  history.push([q.id,verdicts[q.id]||null]);verdicts[q.id]=d;
   setTimeout(render,260);
   try{if(coll)await db.doc("verdicts/"+q.id).set(d);else saveLocal()}
   catch(e){warn("Couldn't save that swipe. It is kept on this device only: swipe again later.");local=true;saveLocal()}
 }
 async function undo(){
-  const id=history.pop();if(!id)return;delete verdicts[id];render();
-  try{if(coll)await db.doc("verdicts/"+id).delete();else saveLocal()}catch(e){warn("Couldn't undo on the server.")}
+  const h=history.pop();if(!h)return;const [id,was]=h;if(was)verdicts[id]=was;else delete verdicts[id];cards.forEach(c=>{c._v.pause();c.remove()});cards=[];render();
+  try{if(coll){const r=db.doc("verdicts/"+id);await (was?r.set(was):r.delete())}else saveLocal()}catch(e){warn("Couldn't undo on the server.")}
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(verdicts))}catch(e){}}
 function warn(t){const w=$("#warn");w.textContent=t;w.style.display="block"}
@@ -164,17 +196,53 @@ function openDet(q){detL.innerHTML="";const P=q.plan;
   [["When",P.when],["Where",P.where],["YouTube title",P.title],["Description",P.desc],["Tags",(P.tags||[]).join(", ")],["TikTok caption",P.tiktok],["AI label",P.ai]].forEach(([k,v])=>{if(!v)return;const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;detL.append(dt,dd)});
   det.classList.add("on")}
 $("#detF").addEventListener("submit",e=>{e.preventDefault();det.classList.remove("on")});
+// history: every past call, newest first, and a way to change it
+const hist=$("#hist"),histL=$("#histL");let fixing=null;
+async function change(id,v,note=""){const was=verdicts[id],q=queue.find(x=>x.id===id),d={...was,verdict:v,note,at:new Date().toISOString()};if(q&&q.rev)d.rev=q.rev;history.push([id,was]);verdicts[id]=d;render();drawHist();
+  try{if(coll)await db.doc("verdicts/"+id).set(d);else saveLocal()}catch(e){warn("Couldn't save that change. Try again.")}}
+function drawHist(){histL.replaceChildren();const ids=Object.keys(verdicts).sort((a,b)=>String(verdicts[b].at).localeCompare(String(verdicts[a].at)));
+  if(!ids.length)histL.append("Nothing decided yet.");
+  ids.forEach(id=>{const x=verdicts[id],r=document.createElement("div");r.className="hrow";const t=document.createElement("b");t.textContent=(x.name||id).split(/[:(]/)[0].trim();r.append(t);
+    if(x.note){const n=document.createElement("p");n.textContent=x.note;r.append(n)}
+    const g=document.createElement("div");g.className="hb";[["approve","Post"],["remake","Remake"],["reject","Drop"]].forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.className=x.verdict===k?"on "+k:"";b.setAttribute("aria-pressed",x.verdict===k);b.setAttribute("aria-label",l+": "+t.textContent);
+      b.onclick=()=>{if(k==="remake"){fixing=id;openSheet(x.verdict===k?x.note:"")}else if(x.verdict!==k)change(id,k)};g.append(b)});r.append(g);histL.append(r)})}
+$("#bHist").onclick=()=>{drawHist();hist.classList.add("on");$("#histX").focus()};$("#histX").onclick=()=>hist.classList.remove("on");
 // remake sheet
 const sheet=$("#sheet"),note=$("#note"),chips=$("#chips");let picked=new Set();
 CHIPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{picked.has(t)?picked.delete(t):picked.add(t);b.classList.toggle("on")};chips.append(b)});
-function openSheet(){if(!cards[0])return;picked.clear();chips.querySelectorAll("button").forEach(b=>b.classList.remove("on"));note.value="";sheet.classList.add("on");note.focus()}
-function closeSheet(){sheet.classList.remove("on");const c=cards[0];if(c){c.style.transform="";c._st.forEach(s=>s.style.opacity=0)}}
+function openSheet(text){if(!cards[0]&&!fixing)return;picked.clear();chips.querySelectorAll("button").forEach(b=>b.classList.remove("on"));note.value=typeof text==="string"?text:"";sheet.classList.add("on");note.focus()}
+function closeSheet(){sheet.classList.remove("on");fixing=null;const c=cards[0];if(c){c.style.transform="";c._st.forEach(s=>s.style.opacity=0)}}
 $("#shX").onclick=closeSheet;
-$("#shF").addEventListener("submit",e=>{e.preventDefault();const n=[...picked].join(", ")+(picked.size&&note.value.trim()?". ":"")+note.value.trim();sheet.classList.remove("on");decide("remake",n)});
+$("#shF").addEventListener("submit",e=>{e.preventDefault();const n=[...picked].join(", ")+(picked.size&&note.value.trim()?". ":"")+note.value.trim();sheet.classList.remove("on");if(fixing){const id=fixing;fixing=null;change(id,"remake",n)}else decide("remake",n)});
 $("#bOk").onclick=()=>decide("approve");$("#bNo").onclick=()=>decide("reject");$("#bRe").onclick=openSheet;$("#bUndo").onclick=undo;
-addEventListener("keydown",e=>{if(det.classList.contains("on")){if(e.key==="Escape")det.classList.remove("on");return}if(sheet.classList.contains("on")){if(e.key==="Escape")closeSheet();return}
+// full-screen player: a tap opens the video full screen with sound, it plays once, then the decision buttons show over it
+const watch=$("#watch"),wv=$("#wv"),wend=$("#wend"),wbi=$("#wbar i");
+function openWatch(c){
+  if(!c)return;cards.forEach(x=>x._v.pause());
+  wend.classList.remove("on");watch.classList.add("on");
+  wv.src="v/"+c._q.id+".mp4";wv.poster="v/"+c._q.id+".jpg";wv.muted=false;wv.loop=false;
+  const p=wv.play();if(p)p.catch(()=>{});
+  try{if(watch.requestFullscreen&&document.fullscreenEnabled)watch.requestFullscreen().catch(()=>{});else if(wv.webkitEnterFullscreen)wv.webkitEnterFullscreen()}catch(e){}
+  $("#wx").focus();
+}
+function closeWatch(){
+  wv.pause();watch.classList.remove("on");wend.classList.remove("on");
+  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  const c=cards[0];if(c){c._v.muted=true;c._v.play().catch(()=>{})}
+}
+wv.addEventListener("error",()=>{if(watch.classList.contains("on")){closeWatch();warn("That video won't play here. Skip it and tell Claude.")}});
+wv.addEventListener("timeupdate",()=>{wbi.style.width=(wv.currentTime/(wv.duration||1)*100)+"%"});
+wv.addEventListener("ended",()=>{try{if(wv.webkitDisplayingFullscreen&&wv.webkitExitFullscreen)wv.webkitExitFullscreen()}catch(e){}wend.classList.add("on");$("#wOk").focus()});
+wv.addEventListener("click",()=>{if(wend.classList.contains("on"))return;wv.paused?wv.play().catch(()=>{}):wv.pause()});
+$("#wx").onclick=closeWatch;
+$("#wAgain").onclick=()=>{wend.classList.remove("on");wv.currentTime=0;wv.play().catch(()=>{})};
+$("#wOk").onclick=()=>{closeWatch();decide("approve")};
+$("#wNo").onclick=()=>{closeWatch();decide("reject")};
+$("#wRe").onclick=()=>{closeWatch();openSheet()};
+addEventListener("keydown",e=>{if(watch.classList.contains("on")){if(e.key==="Escape")closeWatch();else if(e.key===" "&&!wend.classList.contains("on")){e.preventDefault();wv.paused?wv.play().catch(()=>{}):wv.pause()}return}
+  if(det.classList.contains("on")){if(e.key==="Escape")det.classList.remove("on");return}if(hist.classList.contains("on")&&!sheet.classList.contains("on")){if(e.key==="Escape")hist.classList.remove("on");return}if(sheet.classList.contains("on")){if(e.key==="Escape")closeSheet();return}
   if(e.key==="ArrowRight")decide("approve");else if(e.key==="ArrowLeft")decide("reject");else if(e.key==="ArrowUp"||e.key==="r")openSheet();else if(e.key==="u")undo();
-  else if(e.key===" "&&cards[0]){e.preventDefault();const v=cards[0]._v;v.muted=false;cards[0]._tap.hidden=true;v.paused?v.play():v.pause()}});
+  else if((e.key===" "||e.key==="Enter")&&cards[0]){e.preventDefault();openWatch(cards[0])}});
 // load
 (async()=>{
   try{const r=await fetch("queue.json",{cache:"no-store"});queue=await r.json()}catch(e){warn("Couldn't load the video list.");return}

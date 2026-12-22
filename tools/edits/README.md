@@ -54,14 +54,16 @@ against the playbook.
 ## Review deck
 
 `review/index.html` is the swipe page ("Skuffed review" artifact). Every finished video goes in it as a
-small preview (540 px wide, `v/<id>.mp4` + `.jpg`) listed in `queue.json`. Swipes are saved to the
+small preview (H.264, up to 720 px wide; phones freeze on HEVC, `v/<id>.mp4` + `.jpg`) listed in `queue.json`. Swipes are saved to the
 page's database as `verdicts/<id>` = `{verdict: approve | reject | remake, note, at}`; reviewed videos
-drop out of the deck. Approved videos get scheduled with `schedule.py`; remakes come back into the deck.
+drop out of the deck. Approved videos get scheduled with `schedule.py`; remakes come back into the
+deck with a new id, or the same id and a higher `"rev"` number in `queue.json`. Read the live page and queue
+before replacing them: more than one session updates this deck.
 
 ## Subscribe end card (not wired into the Shorts yet)
 
 `endcard/subscribe_card.py` builds a 4.5 s Blender end card (bronze, platinum, onyx, diamond play
-button that hops on three footstep thuds, then SUBSCRIBE with a ding). `endcard/card_sound.py`
+button that hops on three footstep thuds, then SUBSCRIBE slams in). `endcard/card_sound.py`
 makes its sound, `endcard/make_card.sh` joins frames and sound, and `endcard/append_card.sh` puts it
 after a Short. Needs Blender, or `pip install bpy` (5.3, Python 3.13).
 
@@ -71,4 +73,10 @@ after a Short. Needs Blender, or `pip install bpy` (5.3, Python 3.13).
 database as `posts/<id>` (title, description, tags, TikTok caption, time in US Central, AI label,
 platforms, status). The owner edits, ticks and presses Schedule, which sets `status: submitted`.
 Claude checks only when asked, schedules each submitted post through vidIQ, and writes back
-`status: scheduled` (or `failed` with a note) and the video link. `posts/seed.py` drafted the first batch.
+`status: scheduled` (or `failed` with a note) and the video link. `posts/seed.py` drafted the first batch. `posts/seed3.py`
+is the latest example.
+
+Before adding drafts or scheduling anything, run
+`python3 desk_sync.py QUEUE.json VERDICTS.jsonl POSTS.jsonl OPS.json` on fresh exports. It reads YouTube's
+public feed and lists what is already live but not marked posted, what was approved but never reached the
+desk, and which remakes are owed, so nothing is uploaded twice.
