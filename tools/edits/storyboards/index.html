@@ -112,7 +112,7 @@ function board(b,i){
   R.append(el("h3","","Cast and wardrobe"));const tb=el("table"),hr=el("tr");["Character","Role","Wardrobe"].forEach(h=>hr.append(el("th","",h)));tb.append(hr);
   b.cast.forEach(c=>{const tr=el("tr");[c.name,c.role,c.wardrobe].forEach(v=>tr.append(el("td","",v)));tb.append(tr)});R.append(tb);
   two.append(L,R);s.append(two);
-  if(b.lines){s.append(el("h3","","Voice lines"));const w=el("div","vl");b.lines.forEach((l,k)=>{const c=el("div","note");c.append(el("b","",(k+1)+". "+l.who),el("div","jp",l.jp),el("div","say","Say: "+l.say),el("div","","Subtitle: "+l.en),el("div","muted",l.how));c.querySelector(".jp").lang="ja";w.append(c)});s.append(w)}
+  if(b.lines){s.append(el("h3","","Voice lines"));const w=el("div","vl");b.lines.forEach((l,k)=>{const c=el("div","note");c.append(el("b","",(k+1)+". "+l.who),el("div","jp",l.jp),el("div","say","Say: "+l.say),el("div","","Subtitle: "+l.en),el("div","muted",l.how));c.querySelector(".jp").lang="ja";w.append(c)});s.append(w);if(b.voices)s.append(el("p","muted",b.voices))}
   s.append(el("h3","","Timeline"));const tl=el("div","tl");
   const payIdx=b.shots.findIndex(x=>/payoff/i.test(JSON.stringify(x.action)));
   b.shots.forEach((sh,k)=>{const d=el("div",k===payIdx?"pay":"","S"+(k+1));d.style.width=((sh.end-sh.start)/T*100)+"%";d.title=sh.start+"-"+sh.end+" s";tl.append(d)});s.append(tl);
